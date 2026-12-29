@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>GAME SELECT</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="GAME SELECT">
+<meta property="og:description" content="ブラウザでそのまま遊べるゲーム2本。三択ロースとカエルジャンプ。">
+<meta property="og:image" content="assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="ブラウザでそのまま遊べるゲーム2本。三択ロースとカエルジャンプ。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
+<style>
+:root{
+  --bg:#05070d; --surface:#0c111e; --surface2:#111829; --text:#f2f6ff; --dim:#9aa7bd;
+  --border:#232d45; --accent:#b4ff39; --blood:#ff2e4d;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{overflow-x:hidden}
+body{
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;
+  background:
+    linear-gradient(rgba(154,167,189,.07) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(154,167,189,.07) 1px,transparent 1px),
+    var(--bg);
+  background-size:34px 34px,34px 34px,auto;
+  color:var(--text); min-height:100svh;
+}
+main{max-width:1024px;margin:0 auto;padding:16px 16px 40px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.18em}
+h1,h2,.gname{font-weight:900;letter-spacing:-.02em}
+
+/* ===== hero ===== */
+.hero{position:relative;overflow:hidden;border:1px solid var(--border);background:radial-gradient(ellipse at 30% 100%,#6b1122,#1c060d 58%,#07030a)}
+.hero .sunset{position:absolute;inset:0;background:linear-gradient(180deg,#050816,#14264f 36%,#7a3a63 64%,#ff8a4a);clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
+.hero .shade{position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(5,7,13,.55),transparent 22%,transparent 62%,rgba(5,7,13,.72)),
+  linear-gradient(rgba(154,167,189,.07) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(154,167,189,.07) 1px,transparent 1px);
+  background-size:auto,34px 34px,34px 34px;pointer-events:none}
+.scanlines::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px)}
+.hero-door{position:absolute;left:-16px;bottom:24px;width:176px;height:176px;object-fit:contain;transform:rotate(-4deg);opacity:.9;
+  filter:drop-shadow(0 0 26px rgba(255,46,77,.45)) drop-shadow(0 18px 22px rgba(0,0,0,.55));z-index:1}
+.hero-frog{position:absolute;right:-12px;bottom:32px;width:160px;height:160px;object-fit:contain;z-index:1;
+  filter:drop-shadow(0 18px 22px rgba(0,0,0,.5));animation:floaty 3.4s ease-in-out infinite}
+.star{position:absolute;border-radius:50%;background:#fff;z-index:1;animation:twinkle 2.6s ease-in-out infinite}
+.hero-inner{position:relative;z-index:2;padding:20px 20px 26px}
+.hero-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--dim)}
+.now{display:inline-flex;align-items:center;gap:8px}
+.pulse-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block;animation:pulse 1.8s ease-in-out infinite}
+.hero h1{margin-top:64px;line-height:.92;font-size:64px}
+.hero h1 .solid{display:block;color:#fff}
+.hero h1 .outline{display:block;color:transparent;-webkit-text-stroke:2px #fff}
+.hero-desc{margin-top:16px;max-width:384px;font-size:14px;font-weight:700;line-height:1.75;color:#dbe6f5;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+.tags{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px;max-width:430px}
+.tag{font-size:11px;font-weight:700;padding:6px 12px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.tag.lime{background:var(--accent);color:#0a1200}
+.tag.ghost{background:rgba(0,0,0,.45);color:#fff;border-top:1px solid rgba(255,255,255,.5);border-bottom:1px solid rgba(255,255,255,.5)}
+.ticker{position:relative;z-index:2;border-top:1px solid var(--border);background:rgba(0,0,0,.6);
+  padding:8px 0;overflow:hidden;white-space:nowrap;font-size:11px;font-weight:700;color:var(--dim)}
+.ticker-track{display:inline-block;animation:ticker 26s linear infinite}
+.ticker-track span{display:inline-block}
+
+/* ===== list head ===== */
+.list-head{margin-top:32px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.kicker{font-size:11px;font-weight:700;color:var(--accent)}
+.list-head h2{font-size:30px;margin-top:4px}
+.chips{display:flex;gap:10px}
+.chip{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:900;font-size:15px;padding:10px 22px;
+  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);background:var(--surface2);color:var(--dim)}
+.chip[aria-pressed="true"]{background:var(--accent);color:#0a1200}
+
+/* ===== cards ===== */
+.cards{margin-top:16px;display:grid;grid-template-columns:1fr;gap:20px}
+.card{border:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;transition:transform .25s ease,border-color .25s ease}
+@media(hover:hover){.card:hover{transform:translateY(-4px);border-color:var(--accent)}}
+.art{position:relative;height:256px;overflow:hidden}
+.art .num{position:absolute;left:10px;top:-8px;font-size:88px;font-weight:900;line-height:1;color:transparent;
+  -webkit-text-stroke:1.5px rgba(255,255,255,.28);z-index:2}
+.badge-new{position:absolute;left:14px;top:16px;z-index:3;background:var(--blood);color:#fff;font-size:11px;font-weight:700;
+  padding:5px 14px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.badge-play{position:absolute;right:14px;top:16px;z-index:3;background:rgba(0,0,0,.55);color:var(--accent);
+  border-top:1px solid var(--accent);border-bottom:1px solid var(--accent);font-size:11px;font-weight:700;padding:5px 14px;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);display:inline-flex;gap:7px;align-items:center}
+.badge-play .pulse-dot{width:7px;height:7px}
+.art .fade{position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(180deg,transparent,rgba(5,7,13,.85));z-index:2;pointer-events:none}
+.art-horror{background:radial-gradient(ellipse at 50% 110%,#5c0f1e,#1c060d 55%,#07030a)}
+.art-sky{background:linear-gradient(180deg,#050816,#14264f 34%,#7a3a63 62%,#ff8a4a)}
+.css-doors{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8%;align-items:flex-end;z-index:1}
+.css-door{width:26%;height:190px;border:2px solid rgba(255,255,255,.14);background:rgba(0,0,0,.35);
+  display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:10px;padding:16px 12px}
+.css-door i{border:1.5px solid rgba(255,255,255,.13)}
+.css-door.center{border-color:rgba(255,46,77,.75);box-shadow:0 0 26px rgba(255,46,77,.4),inset 0 0 26px rgba(255,46,77,.18);animation:flicker 4.2s linear infinite}
+.card-door{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:208px;height:208px;object-fit:contain;z-index:2;
+  filter:drop-shadow(0 14px 18px rgba(0,0,0,.55))}
+.card-frog{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:192px;height:192px;object-fit:contain;z-index:2;
+  filter:drop-shadow(0 14px 18px rgba(0,0,0,.5));animation:floatyC 3.4s ease-in-out infinite}
+.moon{position:absolute;right:34px;top:44px;width:44px;height:44px;border-radius:50%;background:#ffe9b8;
+  box-shadow:0 0 30px 8px rgba(255,205,110,.55);z-index:1}
+.alt{position:absolute;left:14px;z-index:2;font-size:10px;font-weight:700;color:rgba(255,255,255,.75);
+  border-top:1px dashed rgba(255,255,255,.45);padding-top:3px;width:46%}
+.leaf{position:absolute;width:96px;height:26px;border-radius:50%;background:linear-gradient(180deg,#57c94e,#2c7a2e);z-index:1;
+  box-shadow:inset 0 -6px 8px rgba(0,0,0,.3)}
+.card-body{padding:16px 20px 20px;display:flex;flex-direction:column;flex:1}
+.title-label{font-size:11px;font-weight:700;color:var(--dim)}
+.gname{font-size:32px;margin-top:6px}
+.gdesc{margin-top:10px;font-size:14px;line-height:1.8;color:#c6d2e4}
+.howto{margin-top:16px;background:var(--surface2);padding:12px 14px}
+.howto .hk{font-size:10px;font-weight:700;color:var(--accent)}
+.howto p{margin-top:5px;font-size:14px;line-height:1.7;color:var(--dim)}
+.play-btn{margin-top:auto;padding-top:18px}
+.play-btn a{display:flex;align-items:center;justify-content:center;min-height:56px;background:var(--accent);color:#0a1200;
+  text-decoration:none;font-size:20px;font-weight:900;letter-spacing:.04em;
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.play-btn a:active{filter:brightness(.92)}
+.empty{display:none;margin-top:16px;border:1px dashed var(--border);padding:28px 16px;text-align:center;color:var(--dim);font-size:14px}
+
+/* ===== footer ===== */
+footer{margin-top:48px;border-top:1px solid var(--border);padding-top:20px;text-align:center}
+footer .f-label{font-size:11px;font-weight:700;color:var(--dim)}
+footer .f-note{margin-top:10px;font-size:14px;color:var(--dim)}
+.notice{max-width:672px;margin:18px auto 0;border:1px solid var(--border);background:rgba(0,0,0,.3);
+  padding:14px 16px;text-align:left}
+.notice .nk{font-size:10px;font-weight:700;color:var(--dim)}
+.notice p{margin-top:6px;font-size:12px;line-height:1.8;color:var(--dim)}
+
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes floatyC{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-9px)}}
+@keyframes twinkle{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes flicker{0%,100%{opacity:1}88%{opacity:1}90%{opacity:.45}92%{opacity:1}95%{opacity:.6}97%{opacity:1}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.78)}}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+@media(min-width:640px){
+  main{padding:16px 24px 40px}
+  .hero-inner{padding:32px 32px 34px}
+  .hero h1{margin-top:96px;font-size:104px}
+  .hero-door{width:256px;height:256px;left:24px}
+  .hero-frog{width:240px;height:240px;right:32px}
+  .cards{grid-template-columns:1fr 1fr}
+  .art{height:288px}
+  .card-door{height:240px;width:240px}
+  .card-frog{width:224px;height:224px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<main>
+  <!-- ===== HERO ===== -->
+  <section class="hero scanlines">
+    <div class="sunset"></div>
+    <span class="star" style="right:24%;top:64px;width:7px;height:7px"></span>
+    <span class="star" style="right:11%;top:118px;width:5px;height:5px;animation-delay:.7s"></span>
+    <span class="star" style="right:38%;top:150px;width:4px;height:4px;animation-delay:1.3s"></span>
+    <img class="hero-door" src="assets/door.webp" alt="" aria-hidden="true">
+    <img class="hero-frog" src="assets/frog.webp" alt="" aria-hidden="true">
+    <div class="shade"></div>
+    <div class="hero-inner">
+      <div class="hero-top mono">
+        <span class="now"><span class="pulse-dot"></span>NOW PLAYABLE</span>
+        <span>02 TITLES</span>
+      </div>
+      <h1><span class="solid">GAME</span><span class="outline">SELECT</span></h1>
+      <p class="hero-desc">遊ぶゲームを選んでください。「PLAY」からそのままブラウザで遊べます。</p>
+      <div class="tags mono">
+        <span class="tag lime">▶ PLAYABLE 02</span>
+        <span class="tag ghost">BROWSER PLAY</span>
+        <span class="tag ghost">NO INSTALL</span>
+      </div>
+    </div>
+    <div class="ticker mono"><div class="ticker-track" id="ticker"></div></div>
+  </section>
+
+  <!-- ===== LIST ===== -->
+  <div class="list-head">
+    <div>
+      <div class="kicker mono">SELECT TITLE</div>
+      <h2>ゲーム一覧</h2>
+    </div>
+    <div class="chips" role="group" aria-label="絞り込み">
+      <button class="chip" data-filter="all" aria-pressed="true">全部</button>
+      <button class="chip" data-filter="playable" aria-pressed="false">遊べる</button>
+      <button class="chip" data-filter="soon" aria-pressed="false">準備中</button>
+    </div>
+  </div>
+
+  <section class="cards" id="cards">
+    <!-- 01 三択ロース -->
+    <article class="card" data-status="playable">
+      <div class="art art-horror scanlines">
+        <div class="css-doors">
+          <div class="css-door"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="css-door center"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="css-door"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <img class="card-door" src="assets/door.webp" alt="" aria-hidden="true">
+        <span class="num">01</span>
+        <span class="badge-new mono">NEW</span>
+        <span class="badge-play mono"><span class="pulse-dot"></span>PLAYABLE</span>
+        <div class="fade"></div>
+      </div>
+      <div class="card-body">
+        <div class="title-label mono">TITLE 01 — ホラー三択</div>
+        <h3 class="gname">三択ロース</h3>
+        <p class="gdesc">ホラー舞台で3つのドアから1つを選ぶ三択ゲーム。サンタ帽をかぶった肩ロース君が、ゾンビの待つドアを避けて進みます。赤・金のドアは確定成功で一気に進める！</p>
+        <div class="howto">
+          <div class="hk mono">HOW TO PLAY</div>
+          <p>ドアを1枚タップして選ぶだけ。3回クリアごとにスキンガチャ、名前入りランキング付き。</p>
+        </div>
+        <div class="play-btn"><a href="santakurosu/">▶ PLAY 遊ぶ</a></div>
+      </div>
+    </article>
+
+    <!-- 02 カエルジャンプ -->
+    <article class="card" data-status="playable">
+      <div class="art art-sky scanlines">
+        <span class="star" style="left:16%;top:36px;width:5px;height:5px"></span>
+        <span class="star" style="left:38%;top:64px;width:4px;height:4px;animation-delay:.6s"></span>
+        <span class="star" style="left:62%;top:30px;width:5px;height:5px;animation-delay:1.1s"></span>
+        <span class="star" style="left:80%;top:96px;width:4px;height:4px;animation-delay:1.7s"></span>
+        <span class="moon"></span>
+        <span class="alt mono" style="top:78px">1000m ─ ─ SPACE</span>
+        <span class="alt mono" style="top:128px">500m ─ ─ NIGHT</span>
+        <span class="leaf" style="left:6%;bottom:44px;transform:rotate(-6deg)"></span>
+        <span class="leaf" style="right:4%;bottom:96px;transform:rotate(5deg)"></span>
+        <span class="leaf" style="left:16%;bottom:150px;width:72px;transform:rotate(-3deg)"></span>
+        <img class="card-frog" src="assets/frog.webp" alt="" aria-hidden="true">
+        <span class="num">02</span>
+        <span class="badge-new mono">NEW</span>
+        <span class="badge-play mono"><span class="pulse-dot"></span>PLAYABLE</span>
+        <div class="fade"></div>
+      </div>
+      <div class="card-body">
+        <div class="title-label mono">TITLE 02 — 縦ジャンプ</div>
+        <h3 class="gname">カエルジャンプ</h3>
+        <p class="gdesc">カエルが豆の木の葉っぱをピョンピョン跳んで、雲の上の夕やけ・500mからの夜・1000mからの宇宙を登り、2000mの火星着地を目指す縦スクロールジャンプ。</p>
+        <div class="howto">
+          <div class="hk mono">HOW TO PLAY</div>
+          <p>親指で左右に動かすだけ。バネやロケットで一気に飛んで、高さ（メートル）を競います。</p>
+        </div>
+        <div class="play-btn"><a href="kaeru-jump/">▶ PLAY 遊ぶ</a></div>
+      </div>
+    </article>
+  </section>
+  <div class="empty" id="empty">準備中のゲームはまだありません。</div>
+
+  <footer>
+    <div class="f-label mono">GAME SELECT — BROWSER PLAY</div>
+    <p class="f-note">新しいゲームができたら、ここに追加されます。</p>
+    <div class="notice">
+      <div class="nk mono">NOTICE — 注意書き</div>
+      <p>ここに掲載されているゲーム・画像・音声・文章など、すべてのコンテンツの権利は制作者に帰属します。無断転載・複製・改変・再配布・商用利用は禁止です。また、AI学習への利用、およびAIへの画像・素材の読み込み（アップロード・入力）も禁止します。</p>
+    </div>
+  </footer>
+</main>
+<script>
+(function(){
+  var unit="HORROR × JUMP — BROWSER PLAY — NO INSTALL — ";
+  var set=""; for(var i=0;i<4;i++) set+=unit;
+  document.getElementById("ticker").innerHTML="<span>"+set+"</span><span>"+set+"</span>";
+  var chips=document.querySelectorAll(".chip");
+  var cards=document.querySelectorAll(".card");
+  var empty=document.getElementById("empty");
+  chips.forEach(function(chip){
+    chip.addEventListener("click",function(){
+      chips.forEach(function(c){c.setAttribute("aria-pressed","false")});
+      chip.setAttribute("aria-pressed","true");
+      var f=chip.getAttribute("data-filter"), shown=0;
+      cards.forEach(function(card){
+        var ok=(f==="all"||card.getAttribute("data-status")===f);
+        card.style.display=ok?"":"none";
+        if(ok) shown++;
+      });
+      empty.style.display=shown?"none":"block";
+    });
+  });
+})();
+</script>
+</body>
+</html>
