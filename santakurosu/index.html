@@ -1,1555 +1,330 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>三択ロース</title>
-<meta name="description" content="ドア3枚、当たりは1枚。外れたら狼が来るホラー三択ゲーム。ブラウザでそのまま遊べます。">
-<meta property="og:type" content="website">
+<meta name="description" content="ホラー舞台で3つのドアから1つを選ぶ三択ゲーム。外れたら、狼が来る。">
 <meta property="og:title" content="三択ロース">
-<meta property="og:description" content="ドア3枚、当たりは1枚。外れたら狼が来るホラー三択ゲーム。">
+<meta property="og:description" content="ドア3枚、当たりは1枚。外れたら、狼が来る。">
+<meta property="og:type" content="website">
 <meta property="og:image" content="og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
-
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { width:100%; height:100%; overflow:hidden; background:#050607; color:#f3ead8;
-    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; }
-  #game { position:fixed; inset:0; touch-action:none; }
-  #game canvas { display:block; }
-  #blood { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:30; }
-  #flash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:29; }
-  #fade { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; z-index:28; transition:opacity .35s ease; }
-  #vignette { position:fixed; inset:0; pointer-events:none; z-index:10;
-    background:radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.55) 100%); }
-
-  /* ---- 上部UI（透過・最小限） ---- */
-  #hud { position:fixed; top:0; left:0; right:0; z-index:40; pointer-events:none;
-    display:flex; align-items:flex-start; justify-content:space-between;
-    padding:calc(10px + env(safe-area-inset-top)) 14px 0; }
-  #scoreBox { text-align:center; flex:1; text-shadow:0 2px 8px #000, 0 0 18px rgba(0,0,0,.8); }
-  #score { font-size:clamp(22px,5.5vw,34px); font-weight:800; letter-spacing:.08em; }
-  #score small { font-size:.45em; font-weight:600; opacity:.85; margin-right:.35em; letter-spacing:.2em; }
-  #titleRank { font-size:clamp(12px,3.2vw,16px); font-weight:700; color:#ffd98a; letter-spacing:.12em; margin-top:2px; }
-  .hudBtn { pointer-events:auto; min-width:44px; height:44px; padding:0 12px; border-radius:999px;
-    border:1px solid rgba(255,235,200,.35); background:rgba(10,8,6,.45); color:#f3ead8;
-    font-size:15px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; justify-content:center;
-    backdrop-filter:blur(3px); cursor:pointer; }
-  .hudBtn:active { background:rgba(60,40,20,.6); }
-  #hudRight { display:flex; gap:8px; }
-  #hint { position:fixed; left:0; right:0; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:40;
-    text-align:center; font-size:clamp(13px,3.6vw,17px); letter-spacing:.35em; color:rgba(243,234,216,.85);
-    text-shadow:0 2px 8px #000; pointer-events:none; transition:opacity .8s; animation:pulse 2.2s ease-in-out infinite; }
-  @keyframes pulse { 0%,100%{opacity:.45} 50%{opacity:.95} }
-
-  #toast { position:fixed; left:50%; top:22%; transform:translate(-50%,-50%) scale(.9); z-index:50;
-    font-size:clamp(20px,6vw,36px); font-weight:900; letter-spacing:.06em; text-align:center; white-space:nowrap;
-    color:#ffe9b0; text-shadow:0 3px 0 #7a2d12, 0 6px 22px #000; opacity:0; pointer-events:none;
-    transition:opacity .25s ease, transform .25s ease; }
-  #toast.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
-  #toast.danger { color:#ff5a4e; text-shadow:0 3px 0 #4d0000, 0 6px 22px #000; }
-
-  /* ---- モーダル ---- */
-  .modalWrap { position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
-    background:rgba(2,2,3,.72); padding:18px; }
-  .modalWrap.open { display:flex; }
-  .modal { width:min(440px,100%); max-height:88vh; overflow-y:auto; border-radius:18px; padding:24px 22px;
-    background:linear-gradient(180deg,#241a12,#150f0a); border:1px solid rgba(255,217,138,.35);
-    box-shadow:0 24px 60px rgba(0,0,0,.8); text-align:center; }
-  .modal h2 { font-size:24px; letter-spacing:.14em; margin-bottom:6px; }
-  .modal .sub { font-size:13px; opacity:.8; margin-bottom:16px; line-height:1.7; }
-  .bigBtn { display:block; width:100%; padding:14px; margin-top:12px; border:none; border-radius:12px; cursor:pointer;
-    font-size:17px; font-weight:800; letter-spacing:.1em; color:#2a1408;
-    background:linear-gradient(180deg,#ffd98a,#e8a94e); box-shadow:0 6px 18px rgba(0,0,0,.5); }
-  .bigBtn:active { transform:translateY(1px); }
-  .ghostBtn { display:block; width:100%; padding:12px; margin-top:10px; border-radius:12px; cursor:pointer;
-    font-size:15px; font-weight:700; color:#f3ead8; background:transparent; border:1px solid rgba(255,235,200,.4); }
-  #lotteryIcon { font-size:74px; line-height:1.25; animation:lotteryPop .6s cubic-bezier(.2,1.6,.4,1); }
-  @keyframes lotteryPop { 0%{transform:scale(0) rotate(-30deg)} 100%{transform:scale(1) rotate(0)} }
-  #lotteryName { font-size:22px; font-weight:900; color:#ffd98a; letter-spacing:.08em; }
-  #lotteryRare { font-size:13px; font-weight:800; color:#ff9d5c; letter-spacing:.3em; margin-top:4px; min-height:1.2em; }
-
-  #skinGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:14px 0 4px; }
-  .skinCell { border:1px solid rgba(255,235,200,.25); border-radius:12px; padding:12px 4px 9px; cursor:pointer;
-    background:rgba(255,255,255,.04); font-size:12px; font-weight:700; line-height:1.5; }
-  .skinCell .ic { font-size:34px; display:block; line-height:1.3; }
-  .skinCell.locked { opacity:.38; cursor:default; filter:grayscale(1); }
-  .skinCell.equipped { border-color:#ffd98a; background:rgba(255,217,138,.16); box-shadow:0 0 0 1px #ffd98a inset; }
-  .skinCell .tag { display:block; font-size:10px; color:#ffd98a; letter-spacing:.15em; min-height:1.3em; }
-
-  #finalScore { font-size:44px; font-weight:900; color:#ffd98a; line-height:1.2; }
-  #finalTitle { font-size:16px; font-weight:800; letter-spacing:.12em; margin-bottom:14px; }
-  #nameInput { width:100%; padding:13px; border-radius:12px; border:1px solid rgba(255,235,200,.4);
-    background:rgba(0,0,0,.45); color:#fff; font-size:17px; text-align:center; outline:none; }
-  #nameInput:focus { border-color:#ffd98a; }
-  #rankingList { list-style:none; margin:16px 0 4px; text-align:left; font-size:15px; }
-  #rankingList li { display:flex; justify-content:space-between; gap:10px; padding:7px 10px;
-    border-bottom:1px solid rgba(255,235,200,.14); }
-  #rankingList li.me { color:#ffd98a; font-weight:800; }
-  #rankingList .rk { opacity:.7; width:2.2em; }
-  #rankingList .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  #rankingList .sc { font-weight:800; }
-  .emptyNote { opacity:.6; font-size:13px; padding:10px 0; }
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#000;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;color:#f2ead8;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#stage{position:fixed;inset:0;overflow:hidden;background:#0a0705}
+#room{position:absolute;inset:-4%;background:url("assets/room.webp") center 38%/cover no-repeat;filter:brightness(.82) contrast(1.08) saturate(.85);transform:scale(1.06)}
+#room::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,transparent 30%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.92) 100%),linear-gradient(180deg,rgba(0,0,0,.45),transparent 30%,transparent 62%,rgba(0,0,0,.72))}
+#bulbGlow{position:absolute;left:50%;top:6%;width:56vmin;height:56vmin;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,190,90,.34),rgba(255,160,60,.10) 42%,transparent 68%);mix-blend-mode:screen;pointer-events:none;animation:flicker 4.2s infinite}
+@keyframes flicker{0%,100%{opacity:1}8%{opacity:.72}10%{opacity:1}42%{opacity:.86}44%{opacity:.55}46%{opacity:1}71%{opacity:.8}73%{opacity:1}}
+#floorShadow{position:absolute;left:4%;right:4%;bottom:2%;height:24%;background:radial-gradient(ellipse at 50% 20%,rgba(0,0,0,.15),rgba(0,0,0,.78) 78%);pointer-events:none}
+#doors{position:absolute;left:50%;top:11%;transform:translateX(-50%);width:min(94vw,540px);height:56%;display:flex;justify-content:center;gap:3.2%;perspective:900px}
+.doorWrap{position:relative;flex:0 0 30.5%;height:100%;cursor:pointer;filter:drop-shadow(0 18px 22px rgba(0,0,0,.75))}
+.doorWrap::before{content:"";position:absolute;inset:-2.2% -4.5%;background:linear-gradient(180deg,#241812,#120b07 70%);border:2px solid #000;box-shadow:inset 0 0 0 3px rgba(120,90,55,.35),inset 0 0 34px #000}
+.doorHole{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 88%,#1a0d08,#000 72%);overflow:hidden}
+.doorHole .darkness{position:absolute;inset:0;background:linear-gradient(180deg,#000,#050202 60%,#000)}
+.treeScene{position:absolute;inset:0;display:none;background:radial-gradient(ellipse at 50% 78%,rgba(255,190,80,.95),rgba(180,90,25,.55) 42%,rgba(40,14,4,.9) 78%)}
+.doorWrap.successOpen .treeScene{display:block}
+.tree{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:96%;height:80%}
+.tree .layer{position:absolute;left:50%;transform:translateX(-50%);background:linear-gradient(180deg,#1d6b3a,#0b3d20);clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 4px 5px rgba(0,0,0,.5))}
+.tree .l1{top:8%;width:52%;height:36%}.tree .l2{top:30%;width:76%;height:40%}.tree .l3{top:52%;width:100%;height:42%}
+.tree .trunk{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:13%;height:10%;background:#4a2a14}
+.tree .star{position:absolute;left:50%;top:-2%;transform:translateX(-50%);color:#ffe27a;font-size:34px;text-shadow:0 0 16px #ffcf4d,0 0 34px #ff9d2e;animation:twinkle 1.1s infinite alternate}
+.tree .light{position:absolute;width:9px;height:9px;border-radius:50%;box-shadow:0 0 10px 3px currentColor;animation:twinkle .7s infinite alternate}
+@keyframes twinkle{from{opacity:.45}to{opacity:1}}
+.doorLeaf{position:absolute;inset:0;transform-origin:4% 50%;transition:transform 1.15s cubic-bezier(.55,.02,.25,1);z-index:3}
+.doorLeaf img{width:100%;height:100%;object-fit:fill;display:block;filter:brightness(1.32) saturate(.32) contrast(1.06) sepia(.18)}
+.doorLeaf::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.42),transparent 18%,transparent 72%,rgba(0,0,0,.38)),radial-gradient(ellipse at 50% 110%,transparent 55%,rgba(20,10,4,.55));mix-blend-mode:multiply}
+.doorWrap.red .doorLeaf img{filter:brightness(1.05) saturate(2.4) hue-rotate(-38deg) contrast(1.08)}
+.doorWrap.gold .doorLeaf img{filter:brightness(1.45) saturate(2.6) hue-rotate(8deg) contrast(1.05)}
+.doorWrap.open .doorLeaf{transform:rotateY(-104deg)}
+.doorWrap.shake{animation:doorShake .45s}
+@keyframes doorShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px) rotate(-.5deg)}45%{transform:translateX(4px)}70%{transform:translateX(-3px)}}
+.doorGlow{position:absolute;inset:-6%;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 60%,rgba(255,205,90,.85),transparent 65%);mix-blend-mode:screen;transition:opacity .5s}
+.doorWrap.successOpen .doorGlow{opacity:1}
+#roast{position:absolute;left:50%;bottom:2.5%;width:min(33vw,165px);aspect-ratio:571/1000;transform:translateX(-50%);z-index:8;pointer-events:none;filter:drop-shadow(0 16px 14px rgba(0,0,0,.72));transition:left 1s cubic-bezier(.4,.05,.3,1),bottom 1s,width 1s,opacity .5s}
+#roastInner{position:absolute;inset:0;transform-origin:50% 92%}
+#roast img.body{width:100%;height:100%;object-fit:contain;display:block}
+#roastShadow{position:absolute;left:50%;bottom:-4%;width:82%;height:7%;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(0,0,0,.72),transparent 70%);z-index:-1}
+#roast.idle #roastInner{animation:tremble .28s infinite alternate ease-in-out}
+@keyframes tremble{from{transform:rotate(-1.1deg)}to{transform:rotate(1.1deg) translateY(-3px)}}
+#roast.walk #roastInner{animation:waddle .34s infinite ease-in-out}
+@keyframes waddle{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) translateY(-9px)}}
+#roast.hop #roastInner{animation:hop .55s ease-out}
+@keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-34px) scale(.96,1.05)}70%{transform:translateY(0) scale(1.06,.92)}100%{transform:translateY(0)}}
+#roast.spin #roastInner{animation:spin .8s cubic-bezier(.3,.7,.3,1)}
+@keyframes spin{0%{transform:rotate(0)}45%{transform:rotate(200deg) translateX(-46px) translateY(-26px)}100%{transform:rotate(360deg)}}
+#roast.eaten{transition:all .75s cubic-bezier(.5,0,.8,.4);opacity:.15}
+#roast.eaten #roastInner{animation:eatenShrink .75s forwards}
+@keyframes eatenShrink{to{transform:translateY(-16vh) scale(.08) rotate(38deg)}}
+#skinItem{position:absolute;left:50%;top:-4%;transform:translateX(-50%) rotate(-5deg);width:58%;height:24%;pointer-events:none;z-index:2;display:none}
+#skinItem.hat{display:block;background:var(--skinColor,#2b6cff);clip-path:polygon(18% 100%,42% 8%,72% 0,96% 42%,78% 100%);filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+#skinItem.hat::before{content:"";position:absolute;left:8%;right:8%;bottom:-4%;height:26%;background:#fff;border-radius:99px}
+#skinItem.hat::after{content:"";position:absolute;right:-4%;top:30%;width:24%;aspect-ratio:1;background:#fff;border-radius:50%}
+#skinItem.crown{display:block;background:linear-gradient(180deg,#ffe97a,#d99a16);clip-path:polygon(0 100%,0 34%,24% 66%,50% 8%,76% 66%,100% 34%,100% 100%);top:-7%}
+#skinItem.star{display:block;color:#ffe27a;font-size:64px;text-align:center;line-height:1;text-shadow:0 0 18px #ffcf4d;top:-10%}
+#skinItem.antler{display:block;color:#8a5a2b;font-size:58px;text-align:center;line-height:1;top:-12%;letter-spacing:18px}
+#skinItem.scarf{display:block;top:19%;width:88%;height:11%;background:repeating-linear-gradient(90deg,#c81f35 0 18px,#f3e7cf 18px 30px);border-radius:99px;transform:translateX(-50%) rotate(-2deg)}
+#skinItem.bell{display:block;top:24%;width:26%;height:15%;background:radial-gradient(circle at 38% 30%,#fff3a6,#e8a91c 62%,#8a5a08);border-radius:50%}
+#skinItem.ribbon{display:block;top:-5%;font-size:58px;text-align:center;line-height:1}
+#skinItem.snow{display:block;top:-9%;color:#dff4ff;font-size:60px;text-align:center;line-height:1;text-shadow:0 0 14px #9fdcff}
+#hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px;z-index:20;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#scoreBox{text-shadow:0 2px 8px #000,0 0 18px rgba(0,0,0,.9)}
+#score{font-size:34px;font-weight:900;line-height:1}
+#score small{font-size:14px;opacity:.85}
+#titleRank{margin-top:3px;font-size:13px;font-weight:800;color:#ffd76a}
+#nextTitle{font-size:11px;opacity:.82;margin-top:2px}
+.hudBtns{display:flex;gap:8px;pointer-events:auto}
+.iconBtn{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-size:19px;display:grid;place-items:center;cursor:pointer;text-decoration:none}
+#msg{position:absolute;left:50%;top:16%;transform:translate(-50%,-50%);z-index:25;font-size:clamp(28px,8vw,46px);font-weight:900;letter-spacing:.06em;text-align:center;text-shadow:0 3px 0 #30060a,0 0 26px rgba(255,30,50,.75),0 6px 22px #000;opacity:0;pointer-events:none;white-space:nowrap}
+#msg.show{animation:msgPop 1.5s ease-out forwards}
+@keyframes msgPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}30%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%)}}
+.overlay{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 22px calc(env(safe-area-inset-bottom,0px) + 34px);background:linear-gradient(180deg,transparent 42%,rgba(0,0,0,.68) 78%,rgba(0,0,0,.9));text-align:center}
+.overlay.hidden{display:none}
+.gameTitle{font-size:clamp(44px,13vw,72px);font-weight:900;letter-spacing:.08em;line-height:1.05;text-shadow:0 4px 0 #2a0508,0 0 34px rgba(255,40,60,.55),0 10px 30px #000}
+.sub{margin:10px 0 20px;font-size:14px;opacity:.92;text-shadow:0 2px 8px #000}
+.bigBtn{min-width:min(78vw,320px);padding:16px 28px;border:0;border-radius:999px;background:linear-gradient(180deg,#e8263c,#8f0f22);color:#fff;font-size:21px;font-weight:900;letter-spacing:.12em;cursor:pointer;box-shadow:0 10px 28px rgba(200,20,45,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+.bigBtn:active{transform:scale(.97)}
+.ghostBtn{margin-top:12px;padding:11px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.5);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+#gameOver{background:radial-gradient(ellipse at 50% 42%,rgba(90,4,14,.42),rgba(0,0,0,.88) 74%)}
+#finalScore{font-size:58px;font-weight:900;line-height:1;text-shadow:0 0 30px rgba(255,40,60,.7)}
+#finalTitle{color:#ffd76a;font-weight:900;margin:8px 0 16px;font-size:18px}
+#nameRow{display:flex;gap:8px;width:min(88vw,360px);margin-bottom:14px}
+#nameInput{flex:1;min-width:0;padding:13px 15px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.65);color:#fff;font-size:16px;outline:none}
+#saveScore{padding:0 18px;border:0;border-radius:12px;background:#ffd76a;color:#2a1a00;font-weight:900;cursor:pointer}
+#ranking{width:min(88vw,360px);max-height:30vh;overflow:auto;margin:4px 0 18px;text-align:left;font-size:14px}
+#ranking .row{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.35)}
+#ranking .row b{color:#ffd76a}
+#skinPanel{position:absolute;inset:auto 12px calc(env(safe-area-inset-bottom,0px) + 14px) 12px;z-index:40;background:rgba(8,5,4,.94);border:1px solid rgba(255,215,106,.4);border-radius:18px;padding:16px;display:none;box-shadow:0 20px 50px #000}
+#skinPanel.show{display:block}
+#skinPanel h2{font-size:17px;margin-bottom:12px}
+#skinGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.skinCell{aspect-ratio:.82;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:10px;font-weight:800;cursor:pointer;padding:4px 2px}
+.skinCell .ico{font-size:25px;line-height:1}
+.skinCell.locked{opacity:.32;filter:grayscale(1)}
+.skinCell.equipped{border-color:#ffd76a;box-shadow:0 0 0 2px rgba(255,215,106,.55)}
+#skinClose{width:100%;margin-top:13px;padding:12px;border:0;border-radius:12px;background:#2a2119;color:#fff;font-weight:900;cursor:pointer}
+#gacha{position:absolute;inset:0;z-index:45;display:none;place-items:center;background:rgba(0,0,0,.72);text-align:center}
+#gacha.show{display:grid}
+#gacha .card{animation:gachaPop .65s cubic-bezier(.2,1.6,.4,1)}
+#gacha .ico{font-size:92px;filter:drop-shadow(0 0 28px rgba(255,215,106,.85))}
+#gacha .name{font-size:26px;font-weight:900;margin-top:8px;color:#ffd76a}
+@keyframes gachaPop{from{transform:scale(.3) rotate(-8deg);opacity:0}to{transform:scale(1);opacity:1}}
+#wolfLayer{position:absolute;inset:0;z-index:26;display:none;overflow:hidden;pointer-events:none}
+#wolfLayer.show{display:block}
+#speedLines{position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.16) 0deg 1.2deg,transparent 1.2deg 6deg);mix-blend-mode:screen;animation:linesPulse .18s infinite alternate}
+@keyframes linesPulse{from{opacity:.35}to{opacity:.85}}
+#wolf{position:absolute;left:50%;top:47%;width:min(118vw,620px);transform:translate(-50%,-50%);filter:drop-shadow(0 24px 34px rgba(0,0,0,.9)) contrast(1.08)}
+#wolfLayer.show #wolf{animation:wolfLunge .62s cubic-bezier(.12,.9,.22,1) forwards,wolfShake .09s .62s infinite}
+@keyframes wolfLunge{0%{transform:translate(-50%,-50%) scale(.34);opacity:0}18%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.16);opacity:1}}
+@keyframes wolfShake{0%{margin-left:-5px;margin-top:-3px}50%{margin-left:5px;margin-top:4px}100%{margin-left:-4px;margin-top:3px}}
+#blood{position:absolute;inset:0;background:radial-gradient(ellipse 34px 22px at 8% 12%,rgba(150,0,16,.85),transparent 70%),radial-gradient(ellipse 44px 28px at 92% 8%,rgba(140,0,15,.85),transparent 70%),radial-gradient(ellipse 52px 34px at 88% 88%,rgba(150,0,16,.88),transparent 70%),radial-gradient(ellipse 42px 28px at 12% 92%,rgba(130,0,14,.85),transparent 70%),radial-gradient(ellipse at 50% 115%,rgba(160,0,18,.85),transparent 58%),radial-gradient(ellipse at 50% -15%,rgba(150,0,16,.8),transparent 55%);mix-blend-mode:multiply;opacity:0}
+#wolfLayer.show #blood{animation:bloodIn .5s .12s forwards}
+@keyframes bloodIn{to{opacity:1}}
+.drip{position:absolute;top:-4%;width:4px;opacity:.55;border-radius:0 0 99px 99px;background:linear-gradient(180deg,rgba(190,0,22,.95),rgba(120,0,14,.9));animation:dripFall 1.5s ease-in forwards}
+@keyframes dripFall{from{height:0}to{height:24vh}}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:27;pointer-events:none}
+#flash.go{animation:flashGo .38s ease-out}
+@keyframes flashGo{0%{opacity:.95}100%{opacity:0}}
+#stage.shaking{animation:stageShake .55s}
+@keyframes stageShake{0%,100%{transform:translate(0)}15%{transform:translate(-11px,6px) rotate(-.7deg)}35%{transform:translate(10px,-7px) rotate(.7deg)}55%{transform:translate(-8px,-5px)}75%{transform:translate(7px,5px)}}
+#vignette{position:absolute;inset:0;z-index:15;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.72) 100%)}
+@media (max-height:700px){#doors{height:58%;top:9%}#roast{width:min(32vw,160px)}}
 </style>
 </head>
 <body>
-<div id="game"></div>
-<div id="vignette"></div>
-<div id="fade"></div>
-<div id="flash"></div>
-<canvas id="blood"></canvas>
-
-<div id="hud">
-  <a class="hudBtn" href="../" aria-label="ホームへ戻る">⌂</a>
-  <div id="scoreBox">
-    <div id="score"><small>クリア</small><span id="scoreNum">0</span></div>
-    <div id="titleRank">無ランク肩ロース</div>
+<div id="stage">
+  <div id="room"></div><div id="bulbGlow"></div><div id="floorShadow"></div>
+  <div id="doors"></div>
+  <div id="roast" class="idle"><div id="roastInner"><div id="skinItem"></div><img class="body" src="assets/roast.webp" alt=""></div><div id="roastShadow"></div></div>
+  <div id="vignette"></div>
+  <div id="hud">
+    <div id="scoreBox"><div id="score">0<small> クリア</small></div><div id="titleRank"></div><div id="nextTitle"></div></div>
+    <div class="hudBtns">
+      <button class="iconBtn" id="skinBtn" aria-label="スキン">🎩</button>
+      <button class="iconBtn" id="muteBtn" aria-label="音">🔊</button>
+      <a class="iconBtn" href="../" aria-label="ホーム">⌂</a>
+    </div>
   </div>
-  <div id="hudRight">
-    <button class="hudBtn" id="skinBtn" aria-label="スキン">帽</button>
-    <button class="hudBtn" id="muteBtn" aria-label="ミュート切替">♪</button>
+  <div id="msg"></div>
+  <div id="wolfLayer"><div id="speedLines"></div><img id="wolf" src="assets/wolf.webp" alt=""><div id="blood"></div></div>
+  <div id="flash"></div>
+  <div class="overlay" id="startScreen">
+    <div class="gameTitle">三択ロース</div>
+    <div class="sub">ドア3枚、当たりは1枚。外れたら、狼が来る。</div>
+    <button class="bigBtn" id="startBtn">はじめる</button>
+    <button class="ghostBtn" id="startSkinBtn">スキン</button>
   </div>
+  <div class="overlay hidden" id="gameOver">
+    <div class="gameTitle" style="color:#ff465e">GAME OVER</div>
+    <div id="finalScore">0</div><div id="finalTitle"></div>
+    <div id="nameRow"><input id="nameInput" maxlength="12" placeholder="名前"><button id="saveScore">記録</button></div>
+    <div id="ranking"></div>
+    <button class="bigBtn" id="retryBtn">もう一回</button>
+    <a class="ghostBtn" href="../" style="text-decoration:none">ホームへ</a>
+  </div>
+  <div id="skinPanel"><h2>スキン（3クリアごとに抽選）</h2><div id="skinGrid"></div><button id="skinClose">とじる</button></div>
+  <div id="gacha"><div class="card"><div class="ico" id="gachaIco">🎩</div><div class="name" id="gachaName"></div><div>スキンゲット！</div></div></div>
 </div>
-<div id="hint">ド ア を 選 べ</div>
-<div id="toast"></div>
-
-<!-- スキン抽選 -->
-<div class="modalWrap" id="lotteryModal">
-  <div class="modal">
-    <h2>スキン抽選</h2>
-    <div class="sub">3クリア達成！新しい装いが届いた…</div>
-    <div id="lotteryIcon">🎅</div>
-    <div id="lotteryName">サンタ帽</div>
-    <div id="lotteryRare"></div>
-    <button class="bigBtn" id="lotteryEquip">これを装備する</button>
-    <button class="ghostBtn" id="lotteryClose">閉じる</button>
-  </div>
-</div>
-
-<!-- スキン一覧 -->
-<div class="modalWrap" id="skinModal">
-  <div class="modal">
-    <h2>スキン</h2>
-    <div class="sub">3クリアごとに抽選で増えるよ。タップで装備。</div>
-    <div id="skinGrid"></div>
-    <button class="ghostBtn" id="skinClose">閉じる</button>
-  </div>
-</div>
-
-<!-- ゲームオーバー / ランキング -->
-<div class="modalWrap" id="overModal">
-  <div class="modal">
-    <h2>食べられた…</h2>
-    <div id="finalScore">0</div>
-    <div id="finalTitle">無ランク肩ロース</div>
-    <input id="nameInput" maxlength="12" placeholder="名前を入れてね" autocomplete="off">
-    <button class="bigBtn" id="saveRankBtn">ランキングに記録</button>
-    <ol id="rankingList"></ol>
-    <button class="bigBtn" id="retryBtn">もう一度</button>
-  </div>
-</div>
-
-<script src="../assets/three.min.js"></script>
-<script>if(!window.THREE){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"><\/script>');}</script>
 <script>
-(function(){
-'use strict';
-/* ============================================================
-   三択ロース - 静的Webサイト版（単一HTML / three.js CDN）
-   SE/BGMはWebAudio合成のみ。外部素材なし。
-   ============================================================ */
-var WOLF_SE_GAIN = 0.35; /* ジャンプスケア狼SEは他SEより控えめに */
-
-function $(id){ return document.getElementById(id); }
-function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
-function rand(a,b){ return a + Math.random()*(b-a); }
-function randi(a,b){ return Math.floor(rand(a,b+1)); }
-function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
-
-/* ---------------- 状態 ---------------- */
-var phase = 'choosing'; /* choosing | opening | walking | jumpscare | evading | closing | gameover */
-var score = 0, round = 1;
-var correctIndex = 0;
-var special = { type:null, index:-1 }; /* type: 'red' | 'gold' */
-var forcedOutcome = null; /* テスト用: 'correct' | 'wolf' */
-var nextSkinAt = 3;
-var muted = false;
-var savedThisGame = false;
-var shake = 0;
-var session = 0; /* リセット時に古い非同期処理を無効化 */
-
-var TITLES = [
-  [21,'SSS5'],[20,'SS5'],[15,'S'],[10,'A5'],[8,'A3'],[5,'A1'],[3,'B5']
-];
-function titleFor(s){
-  for (var i=0;i<TITLES.length;i++) if (s >= TITLES[i][0]) return TITLES[i][1] + 'ランク肩ロース';
-  return '無ランク肩ロース';
+"use strict";
+const $=s=>document.querySelector(s);
+const TITLES=[[21,"SSS5ランク肩ロース"],[20,"SS5ランク肩ロース"],[15,"Sランク肩ロース"],[10,"A5ランク肩ロース"],[8,"A3ランク肩ロース"],[5,"A1ランク肩ロース"],[3,"B5ランク肩ロース"]];
+const SKINS=[
+ {id:"bluehat",name:"青帽",ico:"🎩",cls:"hat",color:"#2b6cff",w:16},
+ {id:"greenhat",name:"緑帽",ico:"🎩",cls:"hat",color:"#1faa59",w:16},
+ {id:"scarf",name:"マフラー",ico:"🧣",cls:"scarf",w:14},
+ {id:"bell",name:"鈴",ico:"🔔",cls:"bell",w:13},
+ {id:"ribbon",name:"リボン",ico:"🎀",cls:"ribbon",w:12},
+ {id:"snow",name:"雪",ico:"❄️",cls:"snow",w:10},
+ {id:"antler",name:"トナカイ",ico:"🦌",cls:"antler",w:8},
+ {id:"star",name:"星",ico:"⭐",cls:"star",w:6},
+ {id:"crown",name:"王冠",ico:"👑",cls:"crown",w:4},
+ {id:"goldhat",name:"金の帽",ico:"🎩",cls:"hat",color:"#f5b921",w:1}];
+let score=0,clears=0,state="start",safeDoor=0,special=null,muted=false,saved=false;
+let owned=JSON.parse(localStorage.getItem("santakurosu_skins")||"[]");
+let equipped=localStorage.getItem("santakurosu_equipped")||"";
+const doorsEl=$("#doors"),roast=$("#roast"),msg=$("#msg");
+function titleFor(s){for(const[n,t]of TITLES)if(s>=n)return t;return""}
+function nextTitle(s){const asc=[...TITLES].reverse();for(const[n]of asc)if(s<n)return"称号まであと"+(n-s);return"最高称号！"}
+function buildDoors(){
+  doorsEl.innerHTML="";
+  for(let i=0;i<3;i++){
+    const w=document.createElement("div");w.className="doorWrap";
+    let lights="";const cols=["#ffdf6b","#ff5d6c","#6be3ff","#ff9de2","#9dff70"];
+    for(let j=0;j<14;j++){lights+=`<span class="light" style="left:${18+Math.random()*64}%;top:${22+Math.random()*62}%;color:${cols[j%5]};background:${cols[j%5]};animation-delay:${(j*.13)%0.7}s"></span>`}
+    w.innerHTML=`<div class="doorHole"><div class="darkness"></div><div class="treeScene"><div class="tree"><div class="star">★</div><div class="layer l1"></div><div class="layer l2"></div><div class="layer l3"></div><div class="trunk"></div>${lights}</div></div></div><div class="doorGlow"></div><div class="doorLeaf"><img src="../assets/door.webp" alt=""></div>`;
+    w.addEventListener("click",()=>choose(i));doorsEl.appendChild(w);
+  }
 }
-
-/* ---------------- スキン ---------------- */
-var SKINS = [
-  { id:'default', name:'サンタ帽（赤）', icon:'🎅', weight:0 },
-  { id:'blue',    name:'サンタ帽（青）', icon:'🧢', weight:11 },
-  { id:'green',   name:'サンタ帽（緑）', icon:'🎄', weight:11 },
-  { id:'gold',    name:'サンタ帽（金）', icon:'✨', weight:1 },
-  { id:'beard',   name:'サンタのヒゲ',   icon:'🧔', weight:11 },
-  { id:'antler',  name:'トナカイの角',   icon:'🦌', weight:11 },
-  { id:'house',   name:'おうち帽子',     icon:'🏠', weight:11 },
-  { id:'car',     name:'くるま帽子',     icon:'🚗', weight:11 },
-  { id:'ribbon',  name:'リボン',         icon:'🎀', weight:11 },
-  { id:'crown',   name:'王冠',           icon:'👑', weight:11 },
-  { id:'glasses', name:'眼鏡',           icon:'👓', weight:11 }
-];
-function loadJSON(key, fallback){
-  try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
-  catch(e){ return fallback; }
+function newRound(){
+  safeDoor=Math.floor(Math.random()*3);special=null;const r=Math.random();
+  if(r<0.04)special={door:Math.floor(Math.random()*3),type:"gold",gain:5};
+  else if(r<0.16)special={door:Math.floor(Math.random()*3),type:"red",gain:2};
+  buildDoors();if(special)doorsEl.children[special.door].classList.add(special.type);
+  roast.className="idle";roast.style.left="50%";roast.style.bottom="3.5%";roast.style.width="";roast.style.opacity="1";
+  $("#wolfLayer").classList.remove("show");state="choose";updateHud();
 }
-var ownedSkins = loadJSON('santakurosu_skins', ['default']);
-if (ownedSkins.indexOf('default') < 0) ownedSkins.unshift('default');
-var equippedSkin = loadJSON('santakurosu_equipped', null) || (function(){ try { return localStorage.getItem('equipped'); } catch(e){ return null; } })() || 'default';
-if (typeof equippedSkin !== 'string') equippedSkin = 'default';
-if (ownedSkins.indexOf(equippedSkin) < 0) equippedSkin = 'default';
-function saveSkins(){
-  try {
-    localStorage.setItem('santakurosu_skins', JSON.stringify(ownedSkins));
-    localStorage.setItem('santakurosu_equipped', JSON.stringify(equippedSkin));
-    localStorage.setItem('equipped', equippedSkin);
-  } catch(e){}
+function updateHud(){$("#score").innerHTML=score+"<small> クリア</small>";$("#titleRank").textContent=titleFor(score);$("#nextTitle").textContent=state==="start"?"":nextTitle(score)}
+function showMsg(t,color){msg.textContent=t;msg.style.color=color||"#fff";msg.classList.remove("show");void msg.offsetWidth;msg.classList.add("show")}
+let AC=null,bgmNodes=[];
+function audio(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}
+function noiseBuf(ac){const b=ac.createBuffer(1,ac.sampleRate*1.2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+function env(g,t,a,peak,dur){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
+function startBgm(){
+  if(muted||bgmNodes.length)return;const ac=audio(),t=ac.currentTime;
+  const master=ac.createGain();master.gain.value=.16;master.connect(ac.destination);
+  [55,55.7,110.4].forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.value=.32;o.connect(g).connect(master);o.start();bgmNodes.push(o)});
+  const src=ac.createBufferSource();src.buffer=noiseBuf(ac);src.loop=true;
+  const bp=ac.createBiquadFilter();bp.type="bandpass";bp.frequency.value=420;bp.Q.value=.6;
+  const ng=ac.createGain();ng.gain.value=.045;
+  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.07;lg.gain.value=.03;lfo.connect(lg).connect(ng.gain);lfo.start();
+  src.connect(bp).connect(ng).connect(master);src.start();bgmNodes.push(src,lfo);
+  const notes=[880,659.25,523.25,783.99,659.25,440];
+  const timer=setInterval(()=>{if(muted)return;const tt=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=notes[Math.floor(Math.random()*notes.length)]*(Math.random()<.25?1.007:1);env(g,tt,.005,.05,1.6);o.connect(g).connect(master);o.start(tt);o.stop(tt+1.7)},2400);
+  bgmNodes.push({stop:()=>clearInterval(timer)});
 }
-
-/* ---------------- canvasテクスチャ ---------------- */
-function makeTexture(w,h,draw){
-  var c = document.createElement('canvas'); c.width=w; c.height=h;
-  draw(c.getContext('2d'), w, h);
-  var t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
+function stopBgm(){bgmNodes.forEach(n=>{try{n.stop()}catch(e){}});bgmNodes=[]}
+function creak(){if(muted)return;const ac=audio(),t=ac.currentTime;
+  for(let i=0;i<5;i++){const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type="sawtooth";const st=t+i*.17+Math.random()*.05;o.frequency.setValueAtTime(90+Math.random()*70,st);o.frequency.exponentialRampToValueAtTime(52+Math.random()*30,st+.15);f.type="bandpass";f.frequency.value=650+Math.random()*500;f.Q.value=9;env(g,st,.02,.11,.17);o.connect(f).connect(g).connect(ac.destination);o.start(st);o.stop(st+.2)}
+  const src=ac.createBufferSource();src.buffer=noiseBuf(ac);const hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=1800;const g=ac.createGain();env(g,t,.05,.035,1);src.connect(hp).connect(g).connect(ac.destination);src.start(t);src.stop(t+1.05)}
+function slam(){if(muted)return;const ac=audio(),t=ac.currentTime,src=ac.createBufferSource();src.buffer=noiseBuf(ac);const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=260;const g=ac.createGain();env(g,t,.004,.5,.42);src.connect(lp).connect(g).connect(ac.destination);src.start(t);src.stop(t+.45);
+  const o=ac.createOscillator(),og=ac.createGain();o.type="sine";o.frequency.setValueAtTime(88,t);o.frequency.exponentialRampToValueAtTime(38,t+.35);env(og,t,.004,.42,.4);o.connect(og).connect(ac.destination);o.start(t);o.stop(t+.42)}
+function pechyo(){if(muted)return;const ac=audio(),t=ac.currentTime,src=ac.createBufferSource();src.buffer=noiseBuf(ac);const bp=ac.createBiquadFilter();bp.type="bandpass";bp.frequency.value=760;bp.Q.value=1.1;const g=ac.createGain();env(g,t,.006,.20,.13);src.connect(bp).connect(g).connect(ac.destination);src.start(t);src.stop(t+.15);
+  const o=ac.createOscillator(),og=ac.createGain();o.type="sine";o.frequency.setValueAtTime(340,t);o.frequency.exponentialRampToValueAtTime(150,t+.11);env(og,t,.005,.10,.12);o.connect(og).connect(ac.destination);o.start(t);o.stop(t+.13)}
+function pikon(){if(muted)return;const ac=audio(),t=ac.currentTime;[1567.98,2093].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;env(g,t+i*.13,.004,.16,.55);o.connect(g).connect(ac.destination);o.start(t+i*.13);o.stop(t+i*.13+.6)})}
+function wolfVoice(){if(muted)return;const ac=audio(),t=ac.currentTime,master=ac.createGain();master.gain.value=.35;master.connect(ac.destination);
+  [0,.16,.34].forEach((off,i)=>{const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type="sawtooth";const st=t+off;o.frequency.setValueAtTime(150-i*18,st);o.frequency.exponentialRampToValueAtTime(72,st+.5);f.type="bandpass";f.frequency.setValueAtTime(720,st);f.frequency.exponentialRampToValueAtTime(330,st+.5);f.Q.value=2.4;env(g,st,.03,.55,.62);o.connect(f).connect(g).connect(master);o.start(st);o.stop(st+.66)});
+  const src=ac.createBufferSource();src.buffer=noiseBuf(ac);const bp=ac.createBiquadFilter();bp.type="bandpass";bp.frequency.value=1250;bp.Q.value=.7;const g=ac.createGain();env(g,t,.02,.34,.8);src.connect(bp).connect(g).connect(master);src.start(t);src.stop(t+.85)}
+function bite(){if(muted)return;const ac=audio();[0,.24,.5].forEach(off=>{const t=ac.currentTime+off,src=ac.createBufferSource();src.buffer=noiseBuf(ac);const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=950;const g=ac.createGain();env(g,t,.003,.18,.17);src.connect(lp).connect(g).connect(ac.destination);src.start(t);src.stop(t+.2)})}
+function chime(){if(muted)return;const ac=audio(),t=ac.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;env(g,t+i*.11,.005,.13,.8);o.connect(g).connect(ac.destination);o.start(t+i*.11);o.stop(t+i*.11+.85)})}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function choose(i){
+  if(state!=="choose")return;state="busy";audio();startBgm();
+  const wrap=doorsEl.children[i],rect=wrap.getBoundingClientRect(),stageRect=$("#stage").getBoundingClientRect();
+  roast.className="walk";roast.style.left=((rect.left+rect.width/2-stageRect.left)/stageRect.width*100)+"%";roast.style.bottom="16%";roast.style.width="min(27vw,135px)";
+  const steps=setInterval(pechyo,330);await wait(1020);clearInterval(steps);
+  roast.className="idle";wrap.classList.add("shake");await wait(330);
+  creak();wrap.classList.add("open");await wait(1180);
+  const isSpecial=special&&special.door===i;
+  if(isSpecial||i===safeDoor){
+    wrap.classList.add("successOpen");chime();if(isSpecial)pikon();
+    const gain=isSpecial?special.gain:1;score+=gain;clears+=gain;
+    roast.className="hop";showMsg(isSpecial?(special.type==="gold"?"金ドア！ +5":"赤ドア！ +2"):"セーフ！","#ffd76a");updateHud();
+    await wait(1650);if(clears>=3){clears%=3;await gacha()}newRound();
+  }else await wolfAttack(i);
 }
-/* 霜降り肉 */
-var meatTex = makeTexture(512,512,function(g,w,h){
-  var grad = g.createLinearGradient(0,0,0,h);
-  grad.addColorStop(0,'#e0586a'); grad.addColorStop(.55,'#c93a4e'); grad.addColorStop(1,'#a82c3e');
-  g.fillStyle = grad; g.fillRect(0,0,w,h);
-  for (var i=0;i<260;i++){ /* 脂の霜降り */
-    g.fillStyle = 'rgba(255,238,228,' + rand(.25,.85).toFixed(2) + ')';
-    g.beginPath();
-    var x=rand(0,w), y=rand(0,h), r=rand(3,26);
-    g.ellipse(x,y,r,r*rand(.25,.6),rand(0,Math.PI),0,Math.PI*2); g.fill();
-  }
-  for (var j=0;j<70;j++){ /* 脂の筋 */
-    g.strokeStyle = 'rgba(255,244,235,' + rand(.3,.7).toFixed(2) + ')';
-    g.lineWidth = rand(1.5,5); g.beginPath();
-    var sx=rand(0,w), sy=rand(0,h);
-    g.moveTo(sx,sy);
-    g.bezierCurveTo(sx+rand(-70,70),sy+rand(-30,30),sx+rand(-70,70),sy+rand(-30,30),sx+rand(-110,110),sy+rand(-50,50));
-    g.stroke();
-  }
-  for (var k=0;k<500;k++){ /* 肉の粒感 */
-    g.fillStyle = 'rgba(120,20,35,' + rand(.08,.3).toFixed(2) + ')';
-    g.fillRect(rand(0,w),rand(0,h),rand(1,4),rand(1,4));
-  }
-});
-/* 汚れた白い人間のドア（写真風） */
-var doorTex = makeTexture(512,1024,function(g,w,h){
-  var grad = g.createLinearGradient(0,0,w,0);
-  grad.addColorStop(0,'#b9b2a4'); grad.addColorStop(.18,'#ddd6c6'); grad.addColorStop(.5,'#e6dfd0');
-  grad.addColorStop(.82,'#d5cdbb'); grad.addColorStop(1,'#a89f8d');
-  g.fillStyle = grad; g.fillRect(0,0,w,h);
-  /* 木目 */
-  for (var i=0;i<130;i++){
-    g.strokeStyle = 'rgba(120,105,80,' + rand(.04,.14).toFixed(2) + ')';
-    g.lineWidth = rand(.6,2.2); g.beginPath();
-    var x = rand(0,w); g.moveTo(x,0);
-    g.bezierCurveTo(x+rand(-8,8),h*.33,x+rand(-8,8),h*.66,x+rand(-10,10),h); g.stroke();
-  }
-  /* パネル（モールディング風の陰影） */
-  function panel(px,py,pw,ph){
-    g.fillStyle='rgba(0,0,0,.28)'; g.fillRect(px-7,py-7,pw+14,ph+14);
-    g.fillStyle='rgba(255,252,240,.5)'; g.fillRect(px-7,py+ph+2,pw+14,5); g.fillRect(px+pw+2,py-7,5,ph+14);
-    var pg=g.createLinearGradient(px,py,px+pw,py+ph);
-    pg.addColorStop(0,'#d8d0bd'); pg.addColorStop(.5,'#e9e2d2'); pg.addColorStop(1,'#c9c0aa');
-    g.fillStyle=pg; g.fillRect(px,py,pw,ph);
-    g.strokeStyle='rgba(90,78,58,.55)'; g.lineWidth=4; g.strokeRect(px+16,py+16,pw-32,ph-32);
-    g.strokeStyle='rgba(255,252,240,.45)'; g.lineWidth=2; g.strokeRect(px+22,py+22,pw-44,ph-44);
-  }
-  panel(78,70,w-156,330);
-  panel(78,470,w-156,210);
-  panel(78,745,w-156,205);
-  /* 汚れ・シミ・垂れ */
-  for (var s=0;s<46;s++){
-    var sx=rand(0,w), sy=rand(0,h*.85);
-    var rg=g.createRadialGradient(sx,sy,2,sx,sy,rand(24,110));
-    rg.addColorStop(0,'rgba(74,60,38,'+rand(.1,.34).toFixed(2)+')'); rg.addColorStop(1,'rgba(74,60,38,0)');
-    g.fillStyle=rg; g.beginPath(); g.arc(sx,sy,110,0,Math.PI*2); g.fill();
-  }
-  for (var d=0;d<26;d++){
-    g.fillStyle='rgba(60,48,30,'+rand(.1,.3).toFixed(2)+')';
-    var dx=rand(0,w); g.fillRect(dx,rand(0,h*.4),rand(2,7),rand(60,340));
-  }
-  /* 引っかき傷 */
-  for (var c=0;c<22;c++){
-    g.strokeStyle='rgba(70,55,35,'+rand(.25,.6).toFixed(2)+')'; g.lineWidth=rand(1,2.6);
-    g.beginPath(); var cx=rand(0,w), cy=rand(h*.35,h*.95);
-    g.moveTo(cx,cy); g.lineTo(cx+rand(-16,16),cy+rand(30,130)); g.stroke();
-  }
-  /* 下部の黒ずみ */
-  var bg=g.createLinearGradient(0,h*.78,0,h);
-  bg.addColorStop(0,'rgba(25,18,10,0)'); bg.addColorStop(1,'rgba(25,18,10,.72)');
-  g.fillStyle=bg; g.fillRect(0,h*.78,w,h*.22);
-});
-/* 壁 */
-var wallTex = makeTexture(512,512,function(g,w,h){
-  g.fillStyle='#4a4238'; g.fillRect(0,0,w,h);
-  for (var i=0;i<900;i++){
-    g.fillStyle='rgba('+(Math.random()<.5?'20,16,10':'120,108,86')+','+rand(.05,.2).toFixed(2)+')';
-    g.fillRect(rand(0,w),rand(0,h),rand(2,26),rand(2,26));
-  }
-  for (var s=0;s<18;s++){
-    var sx=rand(0,w), sy=rand(0,h*.6);
-    var rg=g.createRadialGradient(sx,sy,2,sx,sy,rand(40,150));
-    rg.addColorStop(0,'rgba(28,22,14,'+rand(.18,.42).toFixed(2)+')'); rg.addColorStop(1,'rgba(28,22,14,0)');
-    g.fillStyle=rg; g.beginPath(); g.arc(sx,sy,150,0,Math.PI*2); g.fill();
-  }
-  for (var d=0;d<14;d++){
-    g.fillStyle='rgba(20,15,8,'+rand(.12,.3).toFixed(2)+')';
-    g.fillRect(rand(0,w),0,rand(3,10),rand(80,420));
-  }
-});
-wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(3,1.4);
-/* 床（古い板） */
-var floorTex = makeTexture(512,512,function(g,w,h){
-  g.fillStyle='#2c2118'; g.fillRect(0,0,w,h);
-  var rows=6;
-  for (var r=0;r<rows;r++){
-    var y=r*h/rows;
-    g.fillStyle='hsl(26,32%,'+rand(11,19).toFixed(0)+'%)'; g.fillRect(0,y,w,h/rows-3);
-    for (var i=0;i<46;i++){
-      g.strokeStyle='rgba(0,0,0,'+rand(.08,.3).toFixed(2)+')'; g.lineWidth=rand(.6,2);
-      g.beginPath(); var gy=y+rand(2,h/rows-6); g.moveTo(0,gy);
-      g.bezierCurveTo(w*.3,gy+rand(-4,4),w*.7,gy+rand(-4,4),w,gy+rand(-5,5)); g.stroke();
-    }
-    g.fillStyle='rgba(0,0,0,.85)'; g.fillRect(rand(0,w),y,3,h/rows-3);
-  }
-});
-floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(3,3);
-/* 毛皮 */
-var furTex = makeTexture(512,512,function(g,w,h){
-  g.fillStyle='#241d18'; g.fillRect(0,0,w,h);
-  for (var i=0;i<5200;i++){
-    var shade = randi(18,86);
-    g.strokeStyle='rgba('+shade+','+(shade*.82|0)+','+(shade*.62|0)+','+rand(.35,.9).toFixed(2)+')';
-    g.lineWidth=rand(.7,2);
-    var x=rand(0,w), y=rand(0,h), len=rand(14,52);
-    g.beginPath(); g.moveTo(x,y); g.lineTo(x+rand(-7,7),y+len); g.stroke();
-  }
-});
-furTex.wrapS = furTex.wrapT = THREE.RepeatWrapping;
-
-/* ---------------- three.js セットアップ ---------------- */
-var container = $('game');
-var renderer = new THREE.WebGLRenderer({ antialias:true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-container.appendChild(renderer.domElement);
-
-var scene = new THREE.Scene();
-scene.background = new THREE.Color(0x050607);
-scene.fog = new THREE.FogExp2(0x050607, 0.042);
-
-var camera = new THREE.PerspectiveCamera(56, 1, 0.1, 60);
-var camBase = new THREE.Vector3(0, 1.02, 8.4); /* 低アングル */
-camera.position.copy(camBase);
-
-scene.add(new THREE.AmbientLight(0x4a5264, 1.15));
-var dirLight = new THREE.DirectionalLight(0xcfd6e6, 0.75);
-dirLight.position.set(2.5, 5.5, 5);
-dirLight.castShadow = true;
-dirLight.shadow.mapSize.set(1024,1024);
-dirLight.shadow.camera.left=-6; dirLight.shadow.camera.right=6;
-dirLight.shadow.camera.top=6; dirLight.shadow.camera.bottom=-2;
-scene.add(dirLight);
-var bulbLight = new THREE.PointLight(0xffc98a, 14, 13, 1.9);
-bulbLight.position.set(0, 3.35, 1.6);
-scene.add(bulbLight);
-var warmLight = new THREE.PointLight(0xffb45e, 0, 8, 1.6);
-scene.add(warmLight);
-var wolfLight = new THREE.PointLight(0xff2a1a, 0, 7, 1.8);
-scene.add(wolfLight);
-
-/* ---- 部屋 ---- */
-(function buildRoom(){
-  var floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(16,14),
-    new THREE.MeshStandardMaterial({ map:floorTex, roughness:.92, metalness:.02 })
-  );
-  floor.rotation.x = -Math.PI/2; floor.position.set(0,0,2.2); floor.receiveShadow = true;
-  scene.add(floor);
-
-  var wallMat = new THREE.MeshStandardMaterial({ map:wallTex, roughness:.96 });
-  var back = new THREE.Mesh(new THREE.PlaneGeometry(16,5.4), wallMat);
-  back.position.set(0,2.7,-1.85); back.receiveShadow = true; scene.add(back);
-  var left = new THREE.Mesh(new THREE.PlaneGeometry(12,5.4), wallMat);
-  left.rotation.y = Math.PI/2.6; left.position.set(-5.6,2.7,2.4); scene.add(left);
-  var right = new THREE.Mesh(new THREE.PlaneGeometry(12,5.4), wallMat);
-  right.rotation.y = -Math.PI/2.6; right.position.set(5.6,2.7,2.4); scene.add(right);
-  var ceil = new THREE.Mesh(new THREE.PlaneGeometry(16,13),
-    new THREE.MeshStandardMaterial({ color:0x1c1813, roughness:1 }));
-  ceil.rotation.x = Math.PI/2; ceil.position.set(0,4.35,2.2); scene.add(ceil);
-  /* 幅木 */
-  var skirt = new THREE.Mesh(new THREE.BoxGeometry(16,.24,.06),
-    new THREE.MeshStandardMaterial({ color:0x2e261c, roughness:.9 }));
-  skirt.position.set(0,.12,-1.81); scene.add(skirt);
-  /* 吊り電球 */
-  var cord = new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,6),
-    new THREE.MeshStandardMaterial({ color:0x111111 }));
-  cord.position.set(0,3.9,1.6); scene.add(cord);
-  var bulb = new THREE.Mesh(new THREE.SphereGeometry(.085,18,14),
-    new THREE.MeshStandardMaterial({ color:0xffe2b0, emissive:0xffb45e, emissiveIntensity:2.2 }));
-  bulb.position.set(0,3.37,1.6); scene.add(bulb);
-  window.__bulbMesh = bulb;
-  /* 傾いた額縁 */
-  [[-3.6,3.15,.14],[3.65,3.0,-.2]].forEach(function(p){
-    var f = new THREE.Group();
-    var frame = new THREE.Mesh(new THREE.BoxGeometry(.78,1.0,.05),
-      new THREE.MeshStandardMaterial({ color:0x3a2b18, roughness:.8 }));
-    var inner = new THREE.Mesh(new THREE.PlaneGeometry(.62,.84),
-      new THREE.MeshStandardMaterial({ color:0x141210, roughness:1 }));
-    inner.position.z = .03; f.add(frame); f.add(inner);
-    f.position.set(p[0],p[1],-1.8); f.rotation.z = p[2]; scene.add(f);
-  });
-})();
-
-/* ---- ドア ---- */
-var DOOR_Z = -1.6, DOOR_W = 1.42, DOOR_H = 2.86;
-var doors = [];
-var hitMeshes = [];
-function buildDoor(index){
-  var group = new THREE.Group();
-  group.position.set(0, 0, DOOR_Z);
-  var trimMat = new THREE.MeshStandardMaterial({ color:0x8f8574, roughness:.85 });
-  /* 入口（暗闇）と暖かい光 */
-  var dark = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W+.1, DOOR_H+.1),
-    new THREE.MeshBasicMaterial({ color:0x010202 }));
-  dark.position.set(0, DOOR_H/2, -0.22); group.add(dark);
-  var warmMat = new THREE.MeshBasicMaterial({ color:0xffc978, transparent:true, opacity:0 });
-  var warm = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W+.1, DOOR_H+.1), warmMat);
-  warm.position.set(0, DOOR_H/2, -0.2); group.add(warm);
-  /* 枠・モールディング */
-  function trim(w,h,x,y,mat){
-    var m = new THREE.Mesh(new THREE.BoxGeometry(w,h,.14), mat || trimMat);
-    m.position.set(x,y,.02); m.castShadow = true; group.add(m); return m;
-  }
-  trim(.17, DOOR_H+.34, -(DOOR_W/2+.085), (DOOR_H+.34)/2);
-  trim(.17, DOOR_H+.34,  (DOOR_W/2+.085), (DOOR_H+.34)/2);
-  trim(DOOR_W+.51, .2, 0, DOOR_H+.1);
-  trim(DOOR_W+.34, .09, 0, DOOR_H+.245);
-  trim(.09, DOOR_H+.1, -(DOOR_W/2+.02), (DOOR_H+.1)/2);
-  trim(.09, DOOR_H+.1,  (DOOR_W/2+.02), (DOOR_H+.1)/2);
-  var sill = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W+.5,.07,.34),
-    new THREE.MeshStandardMaterial({ color:0x4a3b28, roughness:.9 }));
-  sill.position.set(0,.035,.06); group.add(sill);
-  /* ドアパネル（蝶番ピボット） */
-  var pivot = new THREE.Group();
-  pivot.position.set(-DOOR_W/2, 0, 0);
-  group.add(pivot);
-  var frontMat = new THREE.MeshStandardMaterial({ map:doorTex, roughness:.82, metalness:.03 });
-  var edgeMat = new THREE.MeshStandardMaterial({ color:0xb3a98f, roughness:.9 });
-  var backMat = new THREE.MeshStandardMaterial({ map:doorTex, color:0x9a917e, roughness:.92 });
-  var panel = new THREE.Mesh(
-    new THREE.BoxGeometry(DOOR_W, DOOR_H, .1),
-    [edgeMat, edgeMat, edgeMat, edgeMat, frontMat, backMat]
-  );
-  panel.position.set(DOOR_W/2, DOOR_H/2, 0);
-  panel.castShadow = true; panel.receiveShadow = true;
-  pivot.add(panel);
-  /* 真鍮ノブ */
-  var brass = new THREE.MeshStandardMaterial({ color:0xc9973f, roughness:.32, metalness:.92 });
-  var plate = new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.025,20), brass);
-  plate.rotation.x = Math.PI/2; plate.position.set(DOOR_W-.24, 1.32, .062); pivot.add(plate);
-  var stem = new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.11,12), brass);
-  stem.rotation.x = Math.PI/2; stem.position.set(DOOR_W-.24, 1.32, .11); pivot.add(stem);
-  var knob = new THREE.Mesh(new THREE.SphereGeometry(.072,20,16), brass);
-  knob.position.set(DOOR_W-.24, 1.32, .185); knob.castShadow = true; pivot.add(knob);
-  var keyhole = new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.02,10),
-    new THREE.MeshStandardMaterial({ color:0x1a140c, roughness:.6, metalness:.5 }));
-  keyhole.rotation.x = Math.PI/2; keyhole.position.set(DOOR_W-.24, 1.13, .058); pivot.add(keyhole);
-  /* 蝶番 */
-  [0.45, 1.45, 2.45].forEach(function(y){
-    var hinge = new THREE.Mesh(new THREE.BoxGeometry(.07,.2,.05),
-      new THREE.MeshStandardMaterial({ color:0x5a4a30, roughness:.5, metalness:.7 }));
-    hinge.position.set(.01, y, .055); pivot.add(hinge);
-  });
-  /* タップ判定（大きめ・透明） */
-  var hit = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 3.3),
-    new THREE.MeshBasicMaterial({ transparent:true, opacity:0, depthWrite:false }));
-  hit.position.set(0, 1.55, .42);
-  hit.userData.doorIndex = index;
-  group.add(hit); hitMeshes.push(hit);
-  scene.add(group);
-  return { group:group, pivot:pivot, frontMat:frontMat, trimMat:trimMat, warmMat:warmMat, index:index };
+async function wolfAttack(i){
+  const flash=$("#flash");flash.classList.remove("go");void flash.offsetWidth;flash.classList.add("go");
+  const stage=$("#stage");stage.classList.remove("shaking");void stage.offsetWidth;stage.classList.add("shaking");
+  const layer=$("#wolfLayer");layer.querySelectorAll(".drip").forEach(d=>d.remove());
+  for(let j=0;j<7;j++){const d=document.createElement("div");d.className="drip";d.style.left=(6+Math.random()*88)+"%";d.style.animationDelay=(Math.random()*.5)+"s";layer.appendChild(d)}
+  const tiers=["brightness(1)","brightness(1.12) hue-rotate(-14deg)","brightness(.88) hue-rotate(22deg)","brightness(1.05) hue-rotate(48deg) saturate(1.25)","brightness(.8) hue-rotate(-42deg) saturate(1.4)"];
+  $("#wolf").style.filter="drop-shadow(0 24px 34px rgba(0,0,0,.9)) contrast(1.08) "+tiers[Math.min(4,Math.floor(score/5))];
+  layer.classList.add("show");wolfVoice();await wait(980);
+  if(Math.random()<0.25){
+    roast.className="spin";roast.style.left="50%";roast.style.bottom="3.5%";roast.style.width="";showMsg("脂で滑って回避！","#9fe8ff");
+    await wait(900);layer.classList.remove("show");slam();await wait(650);newRound();
+  }else{bite();roast.classList.add("eaten");await wait(1050);layer.classList.remove("show");gameOver()}
 }
-for (var di=0; di<3; di++) doors.push(buildDoor(di));
-function layoutDoors(spacing){
-  doors.forEach(function(d,i){ d.group.position.x = (i-1)*spacing; });
+async function gacha(){
+  const total=SKINS.reduce((a,s)=>a+s.w,0);let r=Math.random()*total,pick=SKINS[0];
+  for(const s of SKINS){r-=s.w;if(r<=0){pick=s;break}}
+  if(!owned.includes(pick.id)){owned.push(pick.id);localStorage.setItem("santakurosu_skins",JSON.stringify(owned))}
+  equipped=pick.id;localStorage.setItem("santakurosu_equipped",equipped);applySkin();chime();
+  $("#gachaIco").textContent=pick.ico;$("#gachaName").textContent=pick.name;
+  $("#gacha").classList.add("show");await wait(1900);$("#gacha").classList.remove("show");
 }
-function doorX(i){ return doors[i].group.position.x; }
-function paintDoors(){
-  doors.forEach(function(d,i){
-    if (special.index === i && special.type === 'red'){
-      d.frontMat.color.set(0xff4a3d); d.frontMat.emissive = new THREE.Color(0x5c0d06);
-      d.trimMat.color.set(0x7a2a20);
-    } else if (special.index === i && special.type === 'gold'){
-      d.frontMat.color.set(0xffcf4d); d.frontMat.emissive = new THREE.Color(0x6b4a00);
-      d.trimMat.color.set(0xa67c1e);
-    } else {
-      d.frontMat.color.set(0xffffff); d.frontMat.emissive = new THREE.Color(0x000000);
-      d.trimMat.color.set(0x8f8574);
-    }
-    d.frontMat.needsUpdate = true;
+function applySkin(){
+  const el=$("#skinItem"),skin=SKINS.find(s=>s.id===equipped);
+  el.className="";el.textContent="";el.removeAttribute("style");if(!skin)return;
+  el.className=skin.cls;if(skin.color)el.style.setProperty("--skinColor",skin.color);
+  if(skin.cls==="antler")el.textContent="Y Y";
+  if(skin.cls==="star")el.textContent="★";
+  if(skin.cls==="ribbon")el.textContent="🎀";
+  if(skin.cls==="snow")el.textContent="❄";
+}
+function renderSkins(){
+  const grid=$("#skinGrid");grid.innerHTML="";
+  SKINS.forEach(s=>{
+    const b=document.createElement("button"),has=owned.includes(s.id);
+    b.className="skinCell"+(has?"":" locked")+(equipped===s.id?" equipped":"");
+    b.innerHTML=`<span class="ico">${has?s.ico:"？"}</span><span>${has?s.name:"？？？"}</span>`;
+    b.onclick=()=>{if(!has)return;equipped=equipped===s.id?"":s.id;localStorage.setItem("santakurosu_equipped",equipped);applySkin();renderSkins();pikon()};
+    grid.appendChild(b);
   });
 }
-
-/* ---- 肩ロース君 ---- */
-var roast = new THREE.Group();        /* 位置 */
-var roastInner = new THREE.Group();   /* スピン・跳ね */
-roast.add(roastInner);
-var ROAST_HOME = new THREE.Vector3(0, 0, 2.55);
-roast.position.copy(ROAST_HOME);
-var legL, legR, armL, armR, accessoryGroup;
-(function buildRoast(){
-  var meatMat = new THREE.MeshStandardMaterial({ map:meatTex, roughness:.55, metalness:.02 });
-  var body = new THREE.Mesh(new THREE.CapsuleGeometry(.37,.44,8,24), meatMat);
-  body.position.y = .62; body.scale.set(1,1,.88); body.castShadow = true;
-  roastInner.add(body);
-  /* 顔（正面 = -z。スピン時に見える） */
-  var eyeMat = new THREE.MeshStandardMaterial({ color:0x20141a, roughness:.35 });
-  [-0.14,0.14].forEach(function(x){
-    var eye = new THREE.Mesh(new THREE.SphereGeometry(.045,14,12), eyeMat);
-    eye.position.set(x,.82,-.315); roastInner.add(eye);
-    var hl = new THREE.Mesh(new THREE.SphereGeometry(.015,8,8),
-      new THREE.MeshBasicMaterial({ color:0xffffff }));
-    hl.position.set(x+.015,.845,-.352); roastInner.add(hl);
-    var cheek = new THREE.Mesh(new THREE.SphereGeometry(.06,12,10),
-      new THREE.MeshStandardMaterial({ color:0xff8fa0, roughness:.8, transparent:true, opacity:.75 }));
-    cheek.scale.set(1,.65,.4); cheek.position.set(x*1.9,.7,-.29); roastInner.add(cheek);
-  });
-  var mouth = new THREE.Mesh(new THREE.TorusGeometry(.07,.016,8,20,Math.PI),
-    new THREE.MeshStandardMaterial({ color:0x7c2434, roughness:.6 }));
-  mouth.position.set(0,.68,-.325); mouth.rotation.z = Math.PI; roastInner.add(mouth);
-  /* 棒手足 */
-  var limbMat = new THREE.MeshStandardMaterial({ color:0x4a2c20, roughness:.85 });
-  function limb(x,y,len,r){
-    var pivot = new THREE.Group(); pivot.position.set(x,y,0);
-    var m = new THREE.Mesh(new THREE.CylinderGeometry(r,r*.85,len,10), limbMat);
-    m.position.y = -len/2; m.castShadow = true; pivot.add(m);
-    roastInner.add(pivot); return pivot;
-  }
-  legL = limb(-.17,.34,.34,.045); legR = limb(.17,.34,.34,.045);
-  [-.17,.17].forEach(function(x){
-    var foot = new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),
-      new THREE.MeshStandardMaterial({ color:0x333333, roughness:.7 }));
-    foot.scale.set(1,.55,1.5); foot.position.set(0,-.34,-.045);
-    (x<0?legL:legR).add(foot);
-  });
-  armL = limb(-.37,.86,.42,.04); armR = limb(.37,.86,.42,.04);
-  armL.rotation.z = .5; armR.rotation.z = -.5;
-  [armL,armR].forEach(function(a){
-    var hand = new THREE.Mesh(new THREE.SphereGeometry(.06,12,10), meatMat);
-    hand.position.y = -.44; a.add(hand);
-  });
-  accessoryGroup = new THREE.Group();
-  roastInner.add(accessoryGroup);
-  scene.add(roast);
-})();
-
-function clearGroup(g){
-  while (g.children.length){
-    var c = g.children.pop();
-    g.remove(c);
-  }
+function rankings(){try{return JSON.parse(localStorage.getItem("santakurosu_rankings")||"[]")}catch(e){return[]}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderRanking(){
+  const list=rankings().slice(0,10);
+  $("#ranking").innerHTML=list.length?list.map((r,i)=>`<div class="row"><span>${i+1}. ${escapeHtml(r.name)} <small>${escapeHtml(r.title||"")}</small></span><b>${r.score}</b></div>`).join(""):'<div class="row"><span>まだ記録なし</span></div>';
 }
-/* 帽子は頭頂（約y=1.21）の上に乗せ、貫通させない */
-var HAT_Y = 1.225;
-function buildHat(color, opts){
-  opts = opts || {};
-  var hat = new THREE.Group();
-  var mat = new THREE.MeshStandardMaterial({
-    color:color, roughness: opts.metal ? .28 : .75, metalness: opts.metal ? .85 : 0,
-    emissive: opts.metal ? 0x4a3200 : 0x000000
-  });
-  var white = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.95 });
-  var brim = new THREE.Mesh(new THREE.CylinderGeometry(.345,.36,.1,26), white);
-  brim.position.y = .05; brim.castShadow = true; hat.add(brim);
-  var cone = new THREE.Mesh(new THREE.ConeGeometry(.3,.58,26), mat);
-  cone.position.set(.045,.38,0); cone.rotation.z = -.22; cone.castShadow = true; hat.add(cone);
-  var pom = new THREE.Mesh(new THREE.SphereGeometry(.095,16,12), white);
-  pom.position.set(.175,.655,0); hat.add(pom);
-  hat.position.y = HAT_Y;
-  hat.rotation.z = .06;
-  return hat;
-}
-function applySkin(id){
-  clearGroup(accessoryGroup);
-  var white = new THREE.MeshStandardMaterial({ color:0xf6f2ea, roughness:.95 });
-  var brown = new THREE.MeshStandardMaterial({ color:0x6e4a2a, roughness:.85 });
-  if (id === 'blue')  accessoryGroup.add(buildHat(0x2f6fd6));
-  else if (id === 'green') accessoryGroup.add(buildHat(0x2e9e57));
-  else if (id === 'gold')  accessoryGroup.add(buildHat(0xf2b92c,{metal:true}));
-  else if (id === 'beard'){
-    accessoryGroup.add(buildHat(0xd7263d));
-    var beard = new THREE.Mesh(new THREE.ConeGeometry(.3,.62,22), white);
-    beard.position.set(0,.34,-.24); beard.rotation.x = Math.PI; beard.scale.set(1,1,.62);
-    accessoryGroup.add(beard);
-    [-1,1].forEach(function(s){
-      var side = new THREE.Mesh(new THREE.SphereGeometry(.17,14,12), white);
-      side.scale.set(.7,1.5,.8); side.position.set(s*.3,.58,-.1); accessoryGroup.add(side);
-    });
-  }
-  else if (id === 'antler'){
-    accessoryGroup.add(buildHat(0xd7263d));
-    [-1,1].forEach(function(s){
-      var antler = new THREE.Group();
-      var main = new THREE.Mesh(new THREE.CylinderGeometry(.028,.04,.55,8), brown);
-      main.position.y = .27; antler.add(main);
-      [[.16,.3],[.3,.42],[.44,.3]].forEach(function(p){
-        var branch = new THREE.Mesh(new THREE.CylinderGeometry(.016,.024,.3,8), brown);
-        branch.position.set(s*.11,p[0]+.1,0); branch.rotation.z = s*-.85; antler.add(branch);
-      });
-      antler.position.set(s*.3, HAT_Y+.06, 0);
-      antler.rotation.z = s*-.42;
-      accessoryGroup.add(antler);
-    });
-    var nose = new THREE.Mesh(new THREE.SphereGeometry(.06,14,12),
-      new THREE.MeshStandardMaterial({ color:0xe0231c, roughness:.35, emissive:0x550000 }));
-    nose.position.set(0,.74,-.345); accessoryGroup.add(nose);
-  }
-  else if (id === 'house'){
-    var house = new THREE.Group();
-    var walls = new THREE.Mesh(new THREE.BoxGeometry(.52,.4,.48),
-      new THREE.MeshStandardMaterial({ color:0xf2e3c2, roughness:.85 }));
-    walls.position.y = .2; walls.castShadow = true; house.add(walls);
-    var roof = new THREE.Mesh(new THREE.ConeGeometry(.46,.34,4),
-      new THREE.MeshStandardMaterial({ color:0xb03a2e, roughness:.8 }));
-    roof.position.y = .57; roof.rotation.y = Math.PI/4; house.add(roof);
-    var doorM = new THREE.Mesh(new THREE.BoxGeometry(.15,.24,.03),
-      new THREE.MeshStandardMaterial({ color:0x6e4a2a, roughness:.85 }));
-    doorM.position.set(0,.13,-.25); house.add(doorM);
-    [-.15,.15].forEach(function(x){
-      var win = new THREE.Mesh(new THREE.BoxGeometry(.11,.11,.03),
-        new THREE.MeshStandardMaterial({ color:0xffd98a, emissive:0x8a5a00, roughness:.4 }));
-      win.position.set(x,.27,-.25); house.add(win);
-    });
-    var chim = new THREE.Mesh(new THREE.BoxGeometry(.11,.24,.11),
-      new THREE.MeshStandardMaterial({ color:0x8a8a8a, roughness:.9 }));
-    chim.position.set(.16,.62,.08); house.add(chim);
-    house.position.y = HAT_Y; house.rotation.z = .05;
-    accessoryGroup.add(house);
-  }
-  else if (id === 'car'){
-    var car = new THREE.Group();
-    var carMat = new THREE.MeshStandardMaterial({ color:0x2f6fd6, roughness:.35, metalness:.35 });
-    var lower = new THREE.Mesh(new THREE.BoxGeometry(.78,.2,.4), carMat);
-    lower.position.y = .16; lower.castShadow = true; car.add(lower);
-    var cabin = new THREE.Mesh(new THREE.BoxGeometry(.42,.19,.36),
-      new THREE.MeshStandardMaterial({ color:0xbfe0f2, roughness:.2, metalness:.2 }));
-    cabin.position.set(-.03,.35,0); car.add(cabin);
-    var wheelMat = new THREE.MeshStandardMaterial({ color:0x1c1c1c, roughness:.9 });
-    [[-.26,-.21],[.26,-.21],[-.26,.21],[.26,.21]].forEach(function(p){
-      var wheel = new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.07,16), wheelMat);
-      wheel.rotation.x = Math.PI/2; wheel.position.set(p[0],.095,p[1]); car.add(wheel);
-    });
-    [-.12,.12].forEach(function(z){
-      var light = new THREE.Mesh(new THREE.SphereGeometry(.04,10,8),
-        new THREE.MeshStandardMaterial({ color:0xfff2b0, emissive:0x997a00 }));
-      light.position.set(.4,.18,z); car.add(light);
-    });
-    car.position.y = HAT_Y; car.rotation.y = -.25;
-    accessoryGroup.add(car);
-  }
-  else if (id === 'ribbon'){
-    accessoryGroup.add(buildHat(0xd7263d));
-    var ribbon = new THREE.Group();
-    var pink = new THREE.MeshStandardMaterial({ color:0xff6fa5, roughness:.55 });
-    [-1,1].forEach(function(s){
-      var loop = new THREE.Mesh(new THREE.SphereGeometry(.17,16,12), pink);
-      loop.scale.set(1.25,.62,.45); loop.position.set(s*.19,0,0); loop.rotation.z = s*.35;
-      ribbon.add(loop);
-      var tail = new THREE.Mesh(new THREE.BoxGeometry(.1,.26,.03), pink);
-      tail.position.set(s*.12,-.19,.01); tail.rotation.z = s*.3; ribbon.add(tail);
-    });
-    var knot = new THREE.Mesh(new THREE.SphereGeometry(.085,14,12), pink);
-    ribbon.add(knot);
-    ribbon.position.set(.22, HAT_Y+.34, -.16); ribbon.rotation.y = .4;
-    accessoryGroup.add(ribbon);
-  }
-  else if (id === 'crown'){
-    var crown = new THREE.Group();
-    var gold = new THREE.MeshStandardMaterial({ color:0xf2b92c, roughness:.25, metalness:.9, emissive:0x3a2800 });
-    var band = new THREE.Mesh(new THREE.CylinderGeometry(.31,.33,.2,26,1,true), gold);
-    band.position.y = .1; crown.add(band);
-    var bandTop = new THREE.Mesh(new THREE.TorusGeometry(.31,.028,10,30), gold);
-    bandTop.rotation.x = Math.PI/2; bandTop.position.y = .2; crown.add(bandTop);
-    var bandBot = bandTop.clone(); bandBot.position.y = .01; crown.add(bandBot);
-    for (var i=0;i<7;i++){
-      var a = i/7*Math.PI*2;
-      var spike = new THREE.Mesh(new THREE.ConeGeometry(.07,.24,10), gold);
-      spike.position.set(Math.cos(a)*.31,.3,Math.sin(a)*.31); crown.add(spike);
-      var gem = new THREE.Mesh(new THREE.SphereGeometry(.04,10,8),
-        new THREE.MeshStandardMaterial({ color:[0xe0231c,0x2f6fd6,0x2e9e57][i%3], roughness:.2, emissive:0x220000 }));
-      gem.position.set(Math.cos(a)*.335,.1,Math.sin(a)*.335); crown.add(gem);
-    }
-    crown.position.y = HAT_Y; crown.rotation.z = .07;
-    accessoryGroup.add(crown);
-  }
-  else if (id === 'glasses'){
-    accessoryGroup.add(buildHat(0xd7263d));
-    var frameMat = new THREE.MeshStandardMaterial({ color:0x222222, roughness:.4, metalness:.4 });
-    [-.145,.145].forEach(function(x){
-      var lens = new THREE.Mesh(new THREE.TorusGeometry(.105,.018,10,28), frameMat);
-      lens.position.set(x,.83,-.325); accessoryGroup.add(lens);
-      var temple = new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.34,8), frameMat);
-      temple.rotation.x = Math.PI/2; temple.position.set(x*2.05,.88,-.16); accessoryGroup.add(temple);
-    });
-    var bridge = new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.09,8), frameMat);
-    bridge.rotation.z = Math.PI/2; bridge.position.set(0,.86,-.325); accessoryGroup.add(bridge);
-  }
-  else accessoryGroup.add(buildHat(0xd7263d)); /* default */
-}
-applySkin(equippedSkin);
-
-/* ---- 狼頭怪物 ---- */
-var wolf = new THREE.Group();
-var wolfHead;
-(function buildWolf(){
-  var furMat = new THREE.MeshStandardMaterial({ map:furTex, color:0x8a7a68, roughness:.98 });
-  var darkFur = new THREE.MeshStandardMaterial({ map:furTex, color:0x55483c, roughness:.98 });
-  /* 体 */
-  var body = new THREE.Mesh(new THREE.SphereGeometry(.78,24,18), darkFur);
-  body.scale.set(1.05,1.25,.8); body.position.set(0,.55,-.35); body.castShadow = true; wolf.add(body);
-  /* 腕と爪 */
-  [-1,1].forEach(function(s){
-    var arm = new THREE.Mesh(new THREE.CylinderGeometry(.13,.09,1.15,12), darkFur);
-    arm.position.set(s*.78,.85,.15); arm.rotation.z = s*.55; arm.rotation.x = -.7; wolf.add(arm);
-    for (var c=0;c<3;c++){
-      var claw = new THREE.Mesh(new THREE.ConeGeometry(.035,.3,8),
-        new THREE.MeshStandardMaterial({ color:0xe8e0cc, roughness:.4 }));
-      claw.position.set(s*1.08+(c-1)*.13,.38,.62);
-      claw.rotation.x = Math.PI*.82; wolf.add(claw);
-    }
-  });
-  wolfHead = new THREE.Group();
-  wolfHead.position.set(0,1.62,0);
-  wolf.add(wolfHead);
-  /* たてがみ（後頭部の毛束） */
-  var maneBase = new THREE.Mesh(new THREE.SphereGeometry(.72,22,16), furMat);
-  maneBase.scale.set(1.12,1.18,.72); maneBase.position.z = -.3; wolfHead.add(maneBase);
-  for (var i=0;i<34;i++){
-    var a = (i/34)*Math.PI*2;
-    var spike = new THREE.Mesh(new THREE.ConeGeometry(.11,rand(.42,.72),7), i%2?furMat:darkFur);
-    spike.position.set(Math.cos(a)*.66, Math.sin(a)*.7, -.32);
-    spike.rotation.z = a - Math.PI/2;
-    spike.rotation.x = .35;
-    wolfHead.add(spike);
-  }
-  /* 頭蓋 */
-  var skull = new THREE.Mesh(new THREE.SphereGeometry(.52,26,20), furMat);
-  skull.scale.set(.92,.95,1.02); skull.castShadow = true; wolfHead.add(skull);
-  [-1,1].forEach(function(s){ /* 頬 */
-    var cheek = new THREE.Mesh(new THREE.SphereGeometry(.27,16,12), furMat);
-    cheek.scale.set(.75,1,.9); cheek.position.set(s*.36,-.18,.18); wolfHead.add(cheek);
-  });
-  /* 長いマズル */
-  var muzzle = new THREE.Mesh(new THREE.CylinderGeometry(.155,.31,.92,18), furMat);
-  muzzle.rotation.x = Math.PI/2; muzzle.position.set(0,-.1,.68); muzzle.castShadow = true; wolfHead.add(muzzle);
-  var nose = new THREE.Mesh(new THREE.SphereGeometry(.145,16,12),
-    new THREE.MeshStandardMaterial({ color:0x120d0d, roughness:.3 }));
-  nose.scale.set(1.15,.8,.8); nose.position.set(0,-.02,1.14); wolfHead.add(nose);
-  /* 下顎と舌 */
-  var jaw = new THREE.Mesh(new THREE.CylinderGeometry(.1,.2,.78,14), darkFur);
-  jaw.rotation.x = Math.PI/2 - .34; jaw.position.set(0,-.42,.6); wolfHead.add(jaw);
-  var tongue = new THREE.Mesh(new THREE.BoxGeometry(.17,.045,.52),
-    new THREE.MeshStandardMaterial({ color:0x9e2b3a, roughness:.45 }));
-  tongue.position.set(0,-.38,.82); tongue.rotation.x = .18; wolfHead.add(tongue);
-  /* 牙 */
-  var toothMat = new THREE.MeshStandardMaterial({ color:0xf2ead2, roughness:.35 });
-  [-1,1].forEach(function(s){
-    var fang = new THREE.Mesh(new THREE.ConeGeometry(.05,.34,10), toothMat);
-    fang.rotation.x = Math.PI; fang.position.set(s*.16,-.34,1.02); wolfHead.add(fang);
-    var fang2 = new THREE.Mesh(new THREE.ConeGeometry(.035,.2,8), toothMat);
-    fang2.rotation.x = Math.PI; fang2.position.set(s*.2,-.3,.74); wolfHead.add(fang2);
-    var lower = new THREE.Mesh(new THREE.ConeGeometry(.04,.24,8), toothMat);
-    lower.position.set(s*.13,-.34,.98); wolfHead.add(lower);
-  });
-  for (var t=0;t<5;t++){
-    var tooth = new THREE.Mesh(new THREE.ConeGeometry(.028,.13,8), toothMat);
-    tooth.rotation.x = Math.PI; tooth.position.set(-.09+t*.045,-.27,1.1); wolfHead.add(tooth);
-  }
-  /* 尖った耳 */
-  [-1,1].forEach(function(s){
-    var ear = new THREE.Mesh(new THREE.ConeGeometry(.17,.62,12), furMat);
-    ear.position.set(s*.34,.62,-.08); ear.rotation.z = s*-.28; ear.castShadow = true; wolfHead.add(ear);
-    var inner = new THREE.Mesh(new THREE.ConeGeometry(.09,.4,10),
-      new THREE.MeshStandardMaterial({ color:0x7a4a4a, roughness:.8 }));
-    inner.position.set(s*.32,.58,.02); inner.rotation.z = s*-.28; wolfHead.add(inner);
-  });
-  /* 光る目と眉 */
-  [-1,1].forEach(function(s){
-    var brow = new THREE.Mesh(new THREE.BoxGeometry(.3,.09,.12), darkFur);
-    brow.position.set(s*.23,.3,.42); brow.rotation.z = s*-.45; wolfHead.add(brow);
-    var eye = new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),
-      new THREE.MeshStandardMaterial({ color:0xffcc33, emissive:0xff9500, emissiveIntensity:3.2 }));
-    eye.position.set(s*.22,.16,.46); wolfHead.add(eye);
-    var pupil = new THREE.Mesh(new THREE.SphereGeometry(.032,10,8),
-      new THREE.MeshBasicMaterial({ color:0x0a0000 }));
-    pupil.scale.set(.55,1.5,.5); pupil.position.set(s*.22,.16,.525); wolfHead.add(pupil);
-  });
-  wolf.visible = false;
-  scene.add(wolf);
-})();
-
-/* ---------------- WebAudio 合成SE/BGM ---------------- */
-var AC = null, masterGain, sfxGain, bgmGain, noiseBuf, bgmStarted = false, musicBoxTimer = null;
-function initAudio(){
-  if (AC){ if (AC.state === 'suspended') AC.resume(); return; }
-  var Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return;
-  AC = new Ctx();
-  masterGain = AC.createGain(); masterGain.gain.value = muted ? 0 : 1; masterGain.connect(AC.destination);
-  sfxGain = AC.createGain(); sfxGain.gain.value = .9; sfxGain.connect(masterGain);
-  bgmGain = AC.createGain(); bgmGain.gain.value = .5; bgmGain.connect(masterGain);
-  noiseBuf = AC.createBuffer(1, AC.sampleRate*2, AC.sampleRate);
-  var data = noiseBuf.getChannelData(0);
-  for (var i=0;i<data.length;i++) data[i] = Math.random()*2-1;
-  startBGM();
-}
-function noiseSource(loop){
-  var src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = !!loop; return src;
-}
-function duckBGM(amount, holdMs){
-  if (!AC) return;
-  var t = AC.currentTime;
-  bgmGain.gain.cancelScheduledValues(t);
-  bgmGain.gain.setTargetAtTime(amount, t, .08);
-  bgmGain.gain.setTargetAtTime(.5, t + (holdMs||900)/1000, .5);
-}
-function startBGM(){
-  if (!AC || bgmStarted) return;
-  bgmStarted = true;
-  /* 低ドローン */
-  var lp = AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=230; lp.connect(bgmGain);
-  [[55,'sine',.075],[58.27,'triangle',.045],[110,'sine',.02],[36.7,'sine',.06]].forEach(function(p){
-    var o = AC.createOscillator(); o.type=p[1]; o.frequency.value=p[0];
-    var g = AC.createGain(); g.gain.value=p[2];
-    o.connect(g); g.connect(lp); o.start();
-  });
-  var lfo = AC.createOscillator(); lfo.frequency.value=.07;
-  var lfoG = AC.createGain(); lfoG.gain.value=70;
-  lfo.connect(lfoG); lfoG.connect(lp.frequency); lfo.start();
-  /* 風 */
-  var wind = noiseSource(true);
-  var bp = AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=420; bp.Q.value=.55;
-  var wg = AC.createGain(); wg.gain.value=.032;
-  wind.connect(bp); bp.connect(wg); wg.connect(bgmGain); wind.start();
-  var wlfo = AC.createOscillator(); wlfo.frequency.value=.11;
-  var wlfoG = AC.createGain(); wlfoG.gain.value=190;
-  wlfo.connect(wlfoG); wlfoG.connect(bp.frequency); wlfo.start();
-  var wlfo2 = AC.createOscillator(); wlfo2.frequency.value=.05;
-  var wlfo2G = AC.createGain(); wlfo2G.gain.value=.018;
-  wlfo2.connect(wlfo2G); wlfo2G.connect(wg.gain); wlfo2.start();
-  /* ずれたオルゴール */
-  var notes = [880, 1046.5, 1174.7, 1318.5, 1568, 659.3];
-  musicBoxTimer = setInterval(function(){
-    if (!AC || muted || Math.random() > .42) return;
-    var t = AC.currentTime;
-    var o = AC.createOscillator(); o.type='sine';
-    o.frequency.value = pick(notes); o.detune.value = rand(-32,-10);
-    var o2 = AC.createOscillator(); o2.type='sine';
-    o2.frequency.value = o.frequency.value*3.01; o2.detune.value = o.detune.value;
-    var g = AC.createGain(); g.gain.setValueAtTime(0,t);
-    g.gain.linearRampToValueAtTime(.045,t+.012);
-    g.gain.exponentialRampToValueAtTime(.0001,t+1.5);
-    var g2 = AC.createGain(); g2.gain.value=.18;
-    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(bgmGain);
-    o.start(t); o2.start(t); o.stop(t+1.6); o2.stop(t+1.6);
-  }, 950);
-}
-/* 劣化したヒンジの軋み */
-function seHinge(){
-  if (!AC) return;
-  var t = AC.currentTime;
-  var bp = AC.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=9;
-  bp.frequency.setValueAtTime(620,t);
-  bp.frequency.exponentialRampToValueAtTime(1450,t+.45);
-  bp.frequency.exponentialRampToValueAtTime(480,t+.95);
-  var g = AC.createGain();
-  g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(.16,t+.09);
-  g.gain.setValueAtTime(.13,t+.55);
-  g.gain.linearRampToValueAtTime(0,t+1.0);
-  bp.connect(g); g.connect(sfxGain);
-  [92, 138.5].forEach(function(f,i){
-    var o = AC.createOscillator(); o.type='sawtooth';
-    o.frequency.setValueAtTime(f,t);
-    o.frequency.exponentialRampToValueAtTime(f*1.9,t+.45);
-    o.frequency.exponentialRampToValueAtTime(f*.82,t+.95);
-    var og = AC.createGain(); og.gain.value = i ? .45 : 1;
-    o.connect(og); og.connect(bp); o.start(t); o.stop(t+1.05);
-  });
-  var n = noiseSource(false);
-  var ng = AC.createGain(); ng.gain.value=.25;
-  n.connect(ng); ng.connect(bp); n.start(t); n.stop(t+1.0);
-}
-/* バタン */
-function seSlam(){
-  if (!AC) return;
-  var t = AC.currentTime;
-  var n = noiseSource(false);
-  var lp = AC.createBiquadFilter(); lp.type='lowpass';
-  lp.frequency.setValueAtTime(900,t); lp.frequency.exponentialRampToValueAtTime(140,t+.22);
-  var g = AC.createGain();
-  g.gain.setValueAtTime(.65,t); g.gain.exponentialRampToValueAtTime(.001,t+.3);
-  n.connect(lp); lp.connect(g); g.connect(sfxGain); n.start(t); n.stop(t+.35);
-  var o = AC.createOscillator(); o.type='sine';
-  o.frequency.setValueAtTime(88,t); o.frequency.exponentialRampToValueAtTime(42,t+.28);
-  var og = AC.createGain();
-  og.gain.setValueAtTime(.55,t); og.gain.exponentialRampToValueAtTime(.001,t+.34);
-  o.connect(og); og.connect(sfxGain); o.start(t); o.stop(t+.4);
-  duckBGM(.22, 350);
-}
-/* ペチョッ足音 */
-function seStep(){
-  if (!AC) return;
-  var t = AC.currentTime;
-  var n = noiseSource(false);
-  var bp = AC.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=1.6;
-  bp.frequency.setValueAtTime(950,t); bp.frequency.exponentialRampToValueAtTime(320,t+.1);
-  var g = AC.createGain();
-  g.gain.setValueAtTime(.2,t); g.gain.exponentialRampToValueAtTime(.001,t+.13);
-  n.connect(bp); bp.connect(g); g.connect(sfxGain); n.start(t); n.stop(t+.16);
-  var o = AC.createOscillator(); o.type='sine';
-  o.frequency.setValueAtTime(240,t); o.frequency.exponentialRampToValueAtTime(78,t+.11);
-  var og = AC.createGain();
-  og.gain.setValueAtTime(.13,t); og.gain.exponentialRampToValueAtTime(.001,t+.12);
-  o.connect(og); og.connect(sfxGain); o.start(t); o.stop(t+.15);
-}
-/* ピコーン（赤・金ドアが開いた時だけ） */
-function sePicoon(){
-  if (!AC) return;
-  var t = AC.currentTime;
-  [[1568,0],[2093,.13]].forEach(function(p){
-    var o = AC.createOscillator(); o.type='sine'; o.frequency.value=p[0];
-    var g = AC.createGain();
-    g.gain.setValueAtTime(0,t+p[1]);
-    g.gain.linearRampToValueAtTime(.2,t+p[1]+.015);
-    g.gain.exponentialRampToValueAtTime(.0001,t+p[1]+.65);
-    o.connect(g); g.connect(sfxGain); o.start(t+p[1]); o.stop(t+p[1]+.7);
-  });
-}
-/* 成功の暖かい音 */
-function seSuccess(){
-  if (!AC) return;
-  var t = AC.currentTime;
-  [523.3,659.3,784].forEach(function(f,i){
-    var o = AC.createOscillator(); o.type='triangle'; o.frequency.value=f;
-    var g = AC.createGain();
-    g.gain.setValueAtTime(0,t+i*.09);
-    g.gain.linearRampToValueAtTime(.11,t+i*.09+.03);
-    g.gain.exponentialRampToValueAtTime(.0001,t+i*.09+.8);
-    o.connect(g); g.connect(sfxGain); o.start(t+i*.09); o.stop(t+i*.09+.9);
-  });
-}
-/* 狼の叫び（gain約0.35で控えめ） */
-function seWolfScream(){
-  if (!AC) return;
-  var t = AC.currentTime;
-  var out = AC.createGain(); out.gain.value = WOLF_SE_GAIN; out.connect(sfxGain);
-  var bp = AC.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=1.1;
-  bp.frequency.setValueAtTime(900,t);
-  bp.frequency.exponentialRampToValueAtTime(2400,t+.16);
-  bp.frequency.exponentialRampToValueAtTime(520,t+.85);
-  var g = AC.createGain();
-  g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(.9,t+.07);
-  g.gain.setValueAtTime(.75,t+.4);
-  g.gain.exponentialRampToValueAtTime(.001,t+.95);
-  bp.connect(g); g.connect(out);
-  [[720,165,'sawtooth',.6],[1080,260,'square',.3],[455,120,'sawtooth',.45]].forEach(function(p){
-    var o = AC.createOscillator(); o.type=p[2];
-    o.frequency.setValueAtTime(p[0],t);
-    o.frequency.exponentialRampToValueAtTime(p[0]*1.45,t+.15);
-    o.frequency.exponentialRampToValueAtTime(p[1],t+.9);
-    var vib = AC.createOscillator(); vib.frequency.value=27;
-    var vibG = AC.createGain(); vibG.gain.value=38;
-    vib.connect(vibG); vibG.connect(o.frequency);
-    var og = AC.createGain(); og.gain.value=p[3];
-    o.connect(og); og.connect(bp);
-    o.start(t); o.stop(t+1); vib.start(t); vib.stop(t+1);
-  });
-  var n = noiseSource(false);
-  var ng = AC.createGain(); ng.gain.value=.5;
-  n.connect(ng); ng.connect(bp); n.start(t); n.stop(t+1);
-  duckBGM(.06, 1400);
-}
-/* 噛みつき */
-function seBite(delay){
-  if (!AC) return;
-  var t = AC.currentTime + (delay||0);
-  var out = AC.createGain(); out.gain.value = WOLF_SE_GAIN; out.connect(sfxGain);
-  var n = noiseSource(false);
-  var lp = AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1500;
-  var g = AC.createGain();
-  g.gain.setValueAtTime(.85,t); g.gain.exponentialRampToValueAtTime(.001,t+.16);
-  n.connect(lp); lp.connect(g); g.connect(out); n.start(t); n.stop(t+.2);
-  var o = AC.createOscillator(); o.type='square';
-  o.frequency.setValueAtTime(210,t); o.frequency.exponentialRampToValueAtTime(60,t+.1);
-  var og = AC.createGain();
-  og.gain.setValueAtTime(.3,t); og.gain.exponentialRampToValueAtTime(.001,t+.12);
-  o.connect(og); og.connect(out); o.start(t); o.stop(t+.15);
-}
-/* 脂で滑る音 */
-function seSlip(){
-  if (!AC) return;
-  var t = AC.currentTime;
-  var o = AC.createOscillator(); o.type='sine';
-  o.frequency.setValueAtTime(500,t);
-  o.frequency.exponentialRampToValueAtTime(1500,t+.22);
-  o.frequency.exponentialRampToValueAtTime(700,t+.42);
-  var g = AC.createGain();
-  g.gain.setValueAtTime(.16,t); g.gain.exponentialRampToValueAtTime(.001,t+.45);
-  o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t+.5);
-}
-
-/* ---------------- 血スプラッシュ / 集中線 ---------------- */
-var bloodCanvas = $('blood'), bctx = bloodCanvas.getContext('2d');
-var blood = { splats:[], drops:[], alpha:0, lines:0 };
-function sizeBlood(){
-  bloodCanvas.width = window.innerWidth;
-  bloodCanvas.height = window.innerHeight;
-}
-function bloodSplash(intensity){
-  var w = bloodCanvas.width, h = bloodCanvas.height;
-  blood.alpha = 1;
-  blood.lines = 1;
-  var n = Math.floor(26*intensity);
-  for (var i=0;i<n;i++){
-    blood.splats.push({
-      x: w/2 + rand(-w*.42,w*.42), y: h/2 + rand(-h*.4,h*.42),
-      r: rand(4,42)*intensity, a: rand(.35,.95)
-    });
-  }
-  for (var j=0;j<Math.floor(20*intensity);j++){
-    blood.drops.push({
-      x: rand(w*.06,w*.94), y: rand(h*.05,h*.55),
-      len: rand(6,40), speed: rand(28,120), wdt: rand(2.5,7)
-    });
-  }
-}
-function drawBlood(dt){
-  var w = bloodCanvas.width, h = bloodCanvas.height;
-  bctx.clearRect(0,0,w,h);
-  if (blood.alpha <= 0 && blood.lines <= 0) return;
-  if (blood.lines > 0){ /* 集中線 */
-    bctx.save();
-    bctx.globalAlpha = blood.lines*.85;
-    bctx.strokeStyle = '#fff';
-    var cx=w/2, cy=h/2, R=Math.max(w,h);
-    for (var i=0;i<44;i++){
-      var a = (i/44)*Math.PI*2 + Math.sin(i*12.9898)*.05;
-      var r0 = R*rand(.3,.42);
-      bctx.lineWidth = rand(1.5,4.5);
-      bctx.beginPath();
-      bctx.moveTo(cx+Math.cos(a)*r0, cy+Math.sin(a)*r0);
-      bctx.lineTo(cx+Math.cos(a)*R*.75, cy+Math.sin(a)*R*.75);
-      bctx.stroke();
-    }
-    bctx.restore();
-    blood.lines = Math.max(0, blood.lines - dt*2.6);
-  }
-  bctx.save();
-  bctx.globalAlpha = blood.alpha;
-  blood.splats.forEach(function(s){
-    bctx.fillStyle = 'rgba(150,6,12,'+s.a+')';
-    bctx.beginPath();
-    for (var k=0;k<9;k++){
-      var ang = k/9*Math.PI*2, rr = s.r*(0.55+((Math.sin(s.x*k+1)+1)/2)*0.75);
-      var px = s.x+Math.cos(ang)*rr, py = s.y+Math.sin(ang)*rr;
-      if (k===0) bctx.moveTo(px,py); else bctx.lineTo(px,py);
-    }
-    bctx.closePath(); bctx.fill();
-    bctx.beginPath(); bctx.arc(s.x,s.y,s.r*.55,0,Math.PI*2); bctx.fill();
-  });
-  blood.drops.forEach(function(d){ /* 滴り */
-    d.len += d.speed*dt;
-    bctx.strokeStyle = 'rgba(140,5,10,.88)';
-    bctx.lineWidth = d.wdt; bctx.lineCap = 'round';
-    bctx.beginPath(); bctx.moveTo(d.x,d.y); bctx.lineTo(d.x,d.y+d.len); bctx.stroke();
-    bctx.fillStyle = 'rgba(160,8,14,.92)';
-    bctx.beginPath(); bctx.arc(d.x,d.y+d.len,d.wdt*.85,0,Math.PI*2); bctx.fill();
-  });
-  bctx.restore();
-  if (phase !== 'gameover') blood.alpha = Math.max(0, blood.alpha - dt*.22);
-  if (blood.alpha === 0){ blood.splats.length=0; blood.drops.length=0; }
-}
-function flashScreen(){
-  var f = $('flash');
-  f.style.transition = 'none'; f.style.opacity = .85;
-  requestAnimationFrame(function(){
-    f.style.transition = 'opacity .45s ease'; f.style.opacity = 0;
-  });
-}
-
-/* ---------------- トゥイーン ---------------- */
-var tweens = [];
-function tween(dur, update, ease){
-  return new Promise(function(resolve){
-    tweens.push({ t:0, dur:dur, update:update, ease:ease||function(x){return x;}, resolve:resolve });
-  });
-}
-function wait(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
-var easeOut = function(x){ return 1-Math.pow(1-x,3); };
-var easeInOut = function(x){ return x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2; };
-var easeIn = function(x){ return x*x*x; };
-function stepTweens(dt){
-  for (var i=tweens.length-1;i>=0;i--){
-    var tw = tweens[i];
-    tw.t += dt*1000;
-    var p = clamp(tw.t/tw.dur, 0, 1);
-    tw.update(tw.ease(p), p);
-    if (p >= 1){ tweens.splice(i,1); tw.resolve(); }
-  }
-}
-
-/* ---------------- UI ---------------- */
-var toastTimer = null;
-function toast(msg, danger, ms){
-  var el = $('toast');
-  el.textContent = msg;
-  el.className = 'show' + (danger ? ' danger' : '');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ el.className=''; }, ms || 1900);
-}
-function updateHUD(){
-  $('scoreNum').textContent = score;
-  $('titleRank').textContent = titleFor(score);
-}
-function addScore(n){
-  var before = titleFor(score);
-  score += n;
-  updateHUD();
-  var after = titleFor(score);
-  if (after !== before) toast('称号獲得！ ' + after, false, 2400);
-}
-
-/* ---------------- ラウンド制御 ---------------- */
-function setupRound(){
-  correctIndex = randi(0,2);
-  special = { type:null, index:-1 };
-  var roll = Math.random();
-  if (roll < 0.04){ special = { type:'gold', index:randi(0,2) }; }
-  else if (roll < 0.16){ special = { type:'red', index:randi(0,2) }; }
-  if (special.type) correctIndex = special.index; /* 赤・金ドアは確定成功 */
-  paintDoors();
-}
-function resetPositions(){
-  doors.forEach(function(d){ d.pivot.rotation.y = 0; d.warmMat.opacity = 0; });
-  roast.position.copy(ROAST_HOME);
-  roast.rotation.set(0,0,0);
-  roastInner.rotation.set(0,0,0);
-  roastInner.position.y = 0;
-  legL.rotation.x = legR.rotation.x = 0;
-  armL.rotation.set(0,0,.5); armR.rotation.set(0,0,-.5);
-  wolf.visible = false;
-  wolf.rotation.set(0,0,0);
-  warmLight.intensity = 0;
-  wolfLight.intensity = 0;
-}
-async function closeDoorAndNext(openedIndex, mySession){
-  phase = 'closing';
-  var fade = $('fade');
-  fade.style.opacity = 1;
-  await wait(420); if (mySession !== session) return;
-  roast.position.copy(ROAST_HOME);
-  roastInner.rotation.set(0,0,0); roastInner.position.y = 0;
-  legL.rotation.x = legR.rotation.x = 0;
-  wolf.visible = false; wolf.rotation.set(0,0,0);
-  warmLight.intensity = 0; wolfLight.intensity = 0;
-  doors[openedIndex].warmMat.opacity = 0;
-  fade.style.opacity = 0;
-  await wait(380); if (mySession !== session) return;
-  var pivot = doors[openedIndex].pivot;
-  var from = pivot.rotation.y;
-  await tween(520, function(p){ pivot.rotation.y = from*(1-p); }, easeIn);
-  if (mySession !== session) return;
-  pivot.rotation.y = 0;
-  seSlam(); shake = Math.max(shake,.25);
-  round++;
-  setupRound();
-  phase = 'choosing';
-  $('hint').style.visibility = 'visible';
-}
-
-async function walkRoastTo(x, z, mySession){
-  var fromX = roast.position.x, fromZ = roast.position.z;
-  var dist = Math.hypot(x-fromX, z-fromZ);
-  var dur = clamp(dist*620, 700, 2400);
-  var stepAt = 0;
-  await tween(dur, function(p, raw){
-    roast.position.x = fromX + (x-fromX)*p;
-    roast.position.z = fromZ + (z-fromZ)*p;
-    var swing = Math.sin(raw*Math.PI*2*Math.max(2,Math.round(dist*2.2)));
-    legL.rotation.x = swing*.85;
-    legR.rotation.x = -swing*.85;
-    armL.rotation.x = -swing*.6;
-    armR.rotation.x = swing*.6;
-    roastInner.position.y = Math.abs(Math.sin(raw*Math.PI*2*Math.max(2,Math.round(dist*2.2))))*.05;
-    roastInner.rotation.z = swing*.05;
-    if (raw > stepAt){ stepAt += .14; seStep(); }
-  }, easeInOut);
-  legL.rotation.x = legR.rotation.x = 0;
-  armL.rotation.x = armR.rotation.x = 0;
-  roastInner.position.y = 0; roastInner.rotation.z = 0;
-}
-
-async function maybeLottery(mySession){
-  if (score < nextSkinAt) return;
-  while (nextSkinAt <= score) nextSkinAt += 3;
-  var candidates = SKINS.filter(function(s){
-    return s.weight > 0 && ownedSkins.indexOf(s.id) < 0;
-  });
-  if (!candidates.length){ toast('スキンは全部そろった！'); return; }
-  var total = candidates.reduce(function(a,s){ return a+s.weight; },0);
-  var roll = Math.random()*total, won = candidates[candidates.length-1];
-  for (var i=0;i<candidates.length;i++){
-    roll -= candidates[i].weight;
-    if (roll <= 0){ won = candidates[i]; break; }
-  }
-  ownedSkins.push(won.id);
-  saveSkins();
-  $('lotteryIcon').textContent = won.icon;
-  $('lotteryName').textContent = won.name;
-  $('lotteryRare').textContent = won.id === 'gold' ? '★ 超レア 1% ★' : '';
-  $('lotteryModal').classList.add('open');
-  sePicoon();
-  await new Promise(function(resolve){
-    $('lotteryEquip').onclick = function(){
-      equippedSkin = won.id; saveSkins(); applySkin(equippedSkin);
-      $('lotteryModal').classList.remove('open'); resolve();
-    };
-    $('lotteryClose').onclick = function(){
-      $('lotteryModal').classList.remove('open'); resolve();
-    };
-  });
-}
-
-async function pickDoor(index){
-  if (phase !== 'choosing') return false;
-  initAudio();
-  var mySession = session;
-  phase = 'opening';
-  $('hint').style.visibility = 'hidden';
-  var door = doors[index];
-  var isSpecial = special.index === index && !!special.type;
-  var isCorrect;
-  if (forcedOutcome === 'correct') isCorrect = true;
-  else if (forcedOutcome === 'wolf') isCorrect = false;
-  else isCorrect = index === correctIndex;
-  forcedOutcome = null;
-
-  /* ドアが横に開き切るまで狼は出ない（重ならない） */
-  seHinge();
-  await tween(980, function(p){ door.pivot.rotation.y = -1.98*p; }, easeInOut);
-  if (mySession !== session) return true;
-  if (isSpecial) sePicoon(); /* 赤・金ドアが開いた時だけ */
-
-  if (isCorrect){
-    phase = 'walking';
-    var value = isSpecial ? (special.type === 'gold' ? 5 : 2) : 1;
-    warmLight.position.set(doorX(index), 1.6, DOOR_Z+.7);
-    await tween(500, function(p){
-      door.warmMat.opacity = p*.95;
-      warmLight.intensity = p*26;
-    }, easeOut);
-    if (mySession !== session) return true;
-    seSuccess();
-    if (isSpecial) toast(special.type === 'gold' ? '金ドア！ +5クリア' : '赤ドア！ +2クリア');
-    await walkRoastTo(doorX(index), DOOR_Z+.55, mySession);
-    if (mySession !== session) return true;
-    addScore(value);
-    await wait(420); if (mySession !== session) return true;
-    await maybeLottery(mySession);
-    if (mySession !== session) return true;
-    await closeDoorAndNext(index, mySession);
-  } else {
-    /* ---- ジャンプスケア ---- */
-    phase = 'jumpscare';
-    wolf.position.set(doorX(index), 0, DOOR_Z-.55);
-    wolf.scale.setScalar(.82);
-    wolf.rotation.set(0,0,0);
-    wolf.visible = true;
-    wolfLight.position.set(doorX(index), 1.8, DOOR_Z+.4);
-    await wait(140); if (mySession !== session) return true;
-    seWolfScream();               /* gain約0.35で控えめ */
-    seBite(320); seBite(560);
-    flashScreen();
-    bloodSplash(1);
-    shake = 1;
-    var fromX = doorX(index), fromZ = DOOR_Z-.55;
-    await tween(460, function(p){
-      wolf.position.x = fromX*(1-p);
-      wolf.position.z = fromZ + (4.35-fromZ)*p;
-      wolf.position.y = Math.sin(p*Math.PI)*.22;
-      wolf.scale.setScalar(.82 + p*.85);
-      wolfHead.rotation.z = Math.sin(p*22)*.07;
-      wolfLight.intensity = p*20;
-    }, easeIn);
-    if (mySession !== session) return true;
-    shake = .8;
-    bloodSplash(.7);
-    await wait(520); if (mySession !== session) return true;
-
-    if (Math.random() < 0.25){
-      /* 脂で滑って回避 */
-      phase = 'evading';
-      seSlip();
-      toast('脂で滑って回避！');
-      var wolfFromX = wolf.position.x, wolfFromZ = wolf.position.z;
-      await tween(850, function(p){
-        roastInner.rotation.y = p*Math.PI*4;
-        roastInner.position.y = Math.sin(p*Math.PI)*.55;
-        roast.position.x = Math.sin(p*Math.PI)*.85;
-        wolf.position.x = wolfFromX + p*2.6;
-        wolf.position.z = wolfFromZ + p*1.1;
-        wolf.rotation.z = -p*1.25;
-        wolfLight.intensity = (1-p)*14;
-      }, easeOut);
-      if (mySession !== session) return true;
-      roastInner.rotation.y = 0; roastInner.position.y = 0; roast.position.x = 0;
-      addScore(1);
-      await wait(500); if (mySession !== session) return true;
-      await maybeLottery(mySession);
-      if (mySession !== session) return true;
-      await closeDoorAndNext(index, mySession);
-    } else {
-      phase = 'gameover';
-      bloodSplash(1.25);
-      shake = .9;
-      seBite(80); seBite(340);
-      await wait(950); if (mySession !== session) return true;
-      showGameOver();
-    }
-  }
-  return true;
-}
-
-/* ---------------- ランキング ---------------- */
-function loadRankings(){ return loadJSON('santakurosu_rankings', []); }
-function renderRankings(highlight){
-  var list = loadRankings();
-  var ol = $('rankingList');
-  ol.innerHTML = '';
-  if (!list.length){
-    ol.innerHTML = '<li class="emptyNote">まだ記録がないよ</li>';
-    return;
-  }
-  list.forEach(function(r,i){
-    var li = document.createElement('li');
-    if (highlight && r === highlight) li.className = 'me';
-    li.innerHTML = '<span class="rk">'+(i+1)+'位</span><span class="nm"></span><span class="sc">'+r.score+'クリア</span>';
-    li.querySelector('.nm').textContent = r.name;
-    ol.appendChild(li);
-  });
-}
-function showGameOver(){
-  savedThisGame = false;
-  $('finalScore').textContent = score + ' クリア';
-  $('finalTitle').textContent = titleFor(score);
-  $('saveRankBtn').disabled = false;
-  $('saveRankBtn').textContent = 'ランキングに記録';
-  renderRankings(null);
-  $('overModal').classList.add('open');
-}
-$('saveRankBtn').addEventListener('click', function(){
-  if (savedThisGame) return;
-  var name = $('nameInput').value.trim() || '肩ロース';
-  var entry = { name:name, score:score, title:titleFor(score), date:new Date().toISOString() };
-  var list = loadRankings();
-  list.push(entry);
-  list.sort(function(a,b){ return b.score-a.score; });
-  list = list.slice(0,10);
-  try { localStorage.setItem('santakurosu_rankings', JSON.stringify(list)); } catch(e){}
-  savedThisGame = true;
-  $('saveRankBtn').disabled = true;
-  $('saveRankBtn').textContent = '記録したよ';
-  renderRankings(list.indexOf(entry) >= 0 ? entry : null);
-});
-function resetGame(){
-  session++;
-  tweens.length = 0;
-  score = 0; round = 1; nextSkinAt = 3; forcedOutcome = null;
-  blood.alpha = 0; blood.lines = 0; blood.splats.length = 0; blood.drops.length = 0;
-  $('fade').style.opacity = 0;
-  $('overModal').classList.remove('open');
-  resetPositions();
-  setupRound();
-  updateHUD();
-  phase = 'choosing';
-  $('hint').style.visibility = 'visible';
-}
-$('retryBtn').addEventListener('click', function(){ initAudio(); resetGame(); });
-
-/* ---------------- スキン一覧UI ---------------- */
-function renderSkinGrid(){
-  var grid = $('skinGrid');
-  grid.innerHTML = '';
-  SKINS.forEach(function(s){
-    var owned = ownedSkins.indexOf(s.id) >= 0;
-    var cell = document.createElement('div');
-    cell.className = 'skinCell' + (owned ? '' : ' locked') + (equippedSkin === s.id ? ' equipped' : '');
-    cell.innerHTML = '<span class="ic">'+(owned ? s.icon : '？')+'</span>' +
-      (owned ? s.name : '？？？') +
-      '<span class="tag">'+(equippedSkin === s.id ? '装備中' : (s.id==='gold' ? 'レア1%' : ''))+'</span>';
-    if (owned){
-      cell.addEventListener('click', function(){
-        equippedSkin = s.id; saveSkins(); applySkin(equippedSkin); renderSkinGrid();
-      });
-    }
-    grid.appendChild(cell);
-  });
-}
-$('skinBtn').addEventListener('click', function(){ initAudio(); renderSkinGrid(); $('skinModal').classList.add('open'); });
-$('skinClose').addEventListener('click', function(){ $('skinModal').classList.remove('open'); });
-
-/* ---------------- ミュート ---------------- */
-$('muteBtn').addEventListener('click', function(){
-  initAudio();
-  muted = !muted;
-  if (masterGain) masterGain.gain.setTargetAtTime(muted ? 0 : 1, AC.currentTime, .03);
-  $('muteBtn').textContent = muted ? '♪̸' : '♪';
-  $('muteBtn').style.opacity = muted ? .55 : 1;
-});
-
-/* ---------------- 入力（ドア選択） ---------------- */
-var raycaster = new THREE.Raycaster();
-var pointer = new THREE.Vector2();
-renderer.domElement.addEventListener('pointerdown', function(e){
-  initAudio();
-  if (phase !== 'choosing') return;
-  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  var hits = raycaster.intersectObjects(hitMeshes, false);
-  if (hits.length) pickDoor(hits[0].object.userData.doorIndex);
-});
-document.addEventListener('pointerdown', function(){ initAudio(); }, { once:true });
-
-/* ---------------- リサイズ ---------------- */
-function onResize(){
-  var w = window.innerWidth, h = window.innerHeight;
-  renderer.setSize(w,h);
-  camera.aspect = w/h;
-  var aspect = w/h;
-  if (aspect < 0.72){          /* スマホ縦 */
-    camBase.set(0, 1.0, 11.2); camera.fov = 63; layoutDoors(1.78);
-  } else if (aspect < 1.15){
-    camBase.set(0, 1.02, 9.6); camera.fov = 58; layoutDoors(2.05);
-  } else {                     /* PC横 */
-    camBase.set(0, 1.05, 8.4); camera.fov = 55; layoutDoors(2.3);
-  }
-  camera.updateProjectionMatrix();
-  sizeBlood();
-}
-window.addEventListener('resize', onResize);
-onResize();
-
-/* ---------------- メインループ ---------------- */
-var clock = new THREE.Clock();
-var elapsed = 0, flickerTimer = 0, flickerLevel = 1;
-function animate(){
-  requestAnimationFrame(animate);
-  var dt = Math.min(clock.getDelta(), .05);
-  elapsed += dt;
-  stepTweens(dt);
-
-  /* 照明のちらつき */
-  flickerTimer -= dt;
-  if (flickerTimer <= 0){
-    flickerTimer = rand(.04,.3);
-    flickerLevel = Math.random() < .14 ? rand(.25,.55) : rand(.82,1.08);
-  }
-  bulbLight.intensity = 14 * flickerLevel;
-  if (window.__bulbMesh) window.__bulbMesh.material.emissiveIntensity = 2.2*flickerLevel;
-
-  /* 肩ロース君の待機ゆらゆら */
-  if (phase === 'choosing'){
-    roastInner.position.y = Math.sin(elapsed*2.4)*.028;
-    roastInner.rotation.z = Math.sin(elapsed*1.7)*.03;
-    armL.rotation.x = Math.sin(elapsed*2.4)*.14;
-    armR.rotation.x = -Math.sin(elapsed*2.4)*.14;
-  }
-  /* 狼の威嚇ゆれ */
-  if (wolf.visible && (phase === 'jumpscare' || phase === 'gameover')){
-    wolfHead.rotation.y = Math.sin(elapsed*9)*.06;
-    wolfHead.position.y = 1.62 + Math.sin(elapsed*13)*.035;
-  }
-  /* カメラ（低アングル＋シェイク＋微妙な呼吸） */
-  shake = Math.max(0, shake - dt*1.7);
-  camera.position.set(
-    camBase.x + Math.sin(elapsed*.6)*.05 + (Math.random()-.5)*shake*.34,
-    camBase.y + Math.sin(elapsed*.83)*.03 + (Math.random()-.5)*shake*.3,
-    camBase.z
-  );
-  camera.lookAt(0, 1.32, -1.4);
-
-  drawBlood(dt);
-  renderer.render(scene, camera);
-}
-
-/* ---------------- 初期化 ---------------- */
-setupRound();
-updateHUD();
-animate();
-
-/* ---------------- テスト用フック（通常UIには出さない） ---------------- */
-function snapshot(){
-  return {
-    phase: phase,
-    score: score,
-    title: titleFor(score),
-    round: round,
-    correctIndex: correctIndex,
-    special: { type: special.type, index: special.index },
-    muted: muted,
-    skins: ownedSkins.slice(),
-    equipped: equippedSkin,
-    wolfSeGain: WOLF_SE_GAIN
-  };
-}
-window.__game = {
-  get state(){ return snapshot(); },
-  getState: snapshot,
-  pickDoor: pickDoor,
-  reset: resetGame,
-  /* forceDoor('red'|'gold'|'normal') … 次のドア構成を強制
-     forceDoor('correct'|'wolf') … 次に選んだドアの結果を強制 */
-  forceDoor: function(type, index){
-    if (type === 'red' || type === 'gold'){
-      special = { type:type, index: (typeof index === 'number' ? index : randi(0,2)) };
-      correctIndex = special.index;
-      paintDoors();
-    } else if (type === 'normal'){
-      special = { type:null, index:-1 };
-      paintDoors();
-    } else if (type === 'correct' || type === 'wolf'){
-      forcedOutcome = type;
-    }
-    return snapshot();
-  }
+function gameOver(){state="over";saved=false;$("#finalScore").textContent=score;$("#finalTitle").textContent=titleFor(score)||"称号なし";renderRanking();$("#gameOver").classList.remove("hidden");updateHud()}
+function startGame(){score=0;clears=0;$("#startScreen").classList.add("hidden");$("#gameOver").classList.add("hidden");audio();startBgm();newRound()}
+$("#startBtn").onclick=startGame;$("#retryBtn").onclick=startGame;
+$("#skinBtn").onclick=()=>{renderSkins();$("#skinPanel").classList.toggle("show")};
+$("#startSkinBtn").onclick=()=>{renderSkins();$("#skinPanel").classList.add("show")};
+$("#skinClose").onclick=()=>$("#skinPanel").classList.remove("show");
+$("#muteBtn").onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?"🔇":"🔊";if(muted)stopBgm();else if(state!=="start")startBgm()};
+$("#saveScore").onclick=()=>{
+  if(saved)return;saved=true;
+  const name=($("#nameInput").value.trim()||"名無しロース").slice(0,12);
+  const list=rankings();list.push({name,score,title:titleFor(score),date:Date.now()});
+  list.sort((a,b)=>b.score-a.score);localStorage.setItem("santakurosu_rankings",JSON.stringify(list.slice(0,30)));
+  renderRanking();pikon();
 };
-})();
+buildDoors();applySkin();updateHud();
+window.__game={start:startGame,choose,state:()=>state,score:()=>score,preview(scene){
+  $("#startScreen").classList.add("hidden");$("#gameOver").classList.add("hidden");
+  if(scene==="start"){newRound();state="start";updateHud();$("#startScreen").classList.remove("hidden")}
+  if(scene==="success"){newRound();const w=doorsEl.children[1];w.classList.add("open","successOpen");roast.className="hop";roast.style.left="50%";roast.style.bottom="16%";roast.style.width="min(27vw,135px)";score=5;updateHud();showMsg("セーフ！","#ffd76a")}
+  if(scene==="wolf"){newRound();doorsEl.children[1].classList.add("open");roast.style.left="50%";roast.style.bottom="10%";roast.style.width="min(27vw,135px)";const layer=$("#wolfLayer");for(let j=0;j<7;j++){const d=document.createElement("div");d.className="drip";d.style.left=(8+j*13)+"%";layer.appendChild(d)}layer.classList.add("show");$("#stage").classList.add("shaking")}
+  if(scene==="gameover"){score=8;gameOver()}
+}};
+const q=new URLSearchParams(location.search).get("scene");
+if(q)window.__game.preview(q);
 </script>
 </body>
 </html>
