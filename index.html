@@ -124,6 +124,15 @@ footer .f-note{margin-top:10px;font-size:14px;color:var(--dim)}
   padding:14px 16px;text-align:left}
 .notice .nk{font-size:10px;font-weight:700;color:var(--dim)}
 .notice p{margin-top:6px;font-size:12px;line-height:1.8;color:var(--dim)}
+.notice ul{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.8;color:var(--dim)}
+.notice li+li{margin-top:4px}
+.notice .updated{margin-top:10px;font-size:11px;color:var(--dim)}
+details.notice summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
+details.notice summary::-webkit-details-marker{display:none}
+details.notice summary .toggle{font-size:14px;color:var(--lime,#b4ff39);font-weight:700;line-height:1}
+details.notice summary .toggle::before{content:"+"}
+details.notice[open] summary .toggle::before{content:"−"}
+details.notice summary:focus-visible{outline:2px solid var(--lime,#b4ff39);outline-offset:4px}
 
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 @keyframes floatyC{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-9px)}}
@@ -210,7 +219,7 @@ footer .f-note{margin-top:10px;font-size:14px;color:var(--dim)}
         <p class="gdesc">ホラー舞台で3つのドアから1つを選ぶ三択ゲーム。サンタ帽をかぶった肩ロース君が、狼の待つドアを避けて進みます。赤・金のドアは確定成功で一気に進める！</p>
         <div class="howto">
           <div class="hk mono">HOW TO PLAY</div>
-          <p>ドアを1枚タップして選ぶだけ。3回クリアごとにスキンガチャ、名前入りランキング付き。</p>
+          <p>ドアを1枚タップして選ぶだけ。3回クリアごとにスキンガチャ。クリア数で称号も上がっていく。</p>
         </div>
         <div class="play-btn"><a href="https://muse.ai/s/santakurosu-x0s6x0mxhwihixh/NWOExakkrt0Of8Ag6WNy8yRZ3ZiklUm2q7V6fHqGVTM">▶ PLAY 遊ぶ</a></div>
       </div>
@@ -226,6 +235,17 @@ footer .f-note{margin-top:10px;font-size:14px;color:var(--dim)}
       <div class="nk mono">NOTICE — 注意書き</div>
       <p>ここに掲載されているゲーム・画像・音声・文章など、すべてのコンテンツの権利は制作者に帰属します。無断転載・複製・改変・再配布・商用利用は禁止です。また、AI学習への利用、およびAIへの画像・素材の読み込み（アップロード・入力）も禁止します。</p>
     </div>
+    <details class="notice">
+      <summary><span class="nk mono">PRIVACY POLICY — プライバシーポリシー</span><span class="toggle" aria-hidden="true"></span></summary>
+      <ul>
+        <li>このサイトのゲームはブラウザで遊べます。アカウント登録は不要です。</li>
+        <li>ゲームの進行（スキン・記録など）はプレイヤーごとに保存され、他のプレイヤーと共有されません。</li>
+        <li>名前・メールアドレスなどの個人情報は収集しません。</li>
+        <li>サイトの改善のため、アクセス状況などの匿名の統計が取得される場合があります。</li>
+        <li>運営者への連絡は、配信・SNSなどからお願いします。</li>
+      </ul>
+      <p class="updated">改定日：2026年12月29日</p>
+    </details>
   </footer>
 </main>
 <script>
