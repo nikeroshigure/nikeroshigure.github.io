@@ -6,10 +6,10 @@
 <title>GAME SELECT</title>
 <meta property="og:type" content="website">
 <meta property="og:title" content="GAME SELECT">
-<meta property="og:description" content="ブラウザでそのまま遊べるホラー三択ゲーム「三択ロース」。">
+<meta property="og:description" content="ブラウザでそのまま遊べるゲーム2本。ホラー三択「三択ロース」と縦スクロールジャンプ「カエルジャンプ」。">
 <meta property="og:image" content="assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="ブラウザでそのまま遊べるホラー三択ゲーム「三択ロース」。">
+<meta name="description" content="ブラウザでそのまま遊べるゲーム2本。ホラー三択「三択ロース」と縦スクロールジャンプ「カエルジャンプ」。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
 <style>
 :root{
@@ -73,7 +73,7 @@ h1,h2,.gname{font-weight:900;letter-spacing:-.02em}
 .chip[aria-pressed="true"]{background:var(--accent);color:#0a1200}
 
 /* ===== cards ===== */
-.cards{margin-top:16px;display:grid;grid-template-columns:minmax(0,640px);justify-content:center;gap:20px}
+.cards{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
 .card{border:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;transition:transform .25s ease,border-color .25s ease}
 @media(hover:hover){.card:hover{transform:translateY(-4px);border-color:var(--accent)}}
 .art{position:relative;height:256px;overflow:hidden}
@@ -96,12 +96,7 @@ h1,h2,.gname{font-weight:900;letter-spacing:-.02em}
 .card-door{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:208px;height:208px;object-fit:contain;z-index:2;
   filter:drop-shadow(0 14px 18px rgba(0,0,0,.55))}
 
-.moon{position:absolute;right:34px;top:44px;width:44px;height:44px;border-radius:50%;background:#ffe9b8;
-  box-shadow:0 0 30px 8px rgba(255,205,110,.55);z-index:1}
-.alt{position:absolute;left:14px;z-index:2;font-size:10px;font-weight:700;color:rgba(255,255,255,.75);
-  border-top:1px dashed rgba(255,255,255,.45);padding-top:3px;width:46%}
-.leaf{position:absolute;width:96px;height:26px;border-radius:50%;background:linear-gradient(180deg,#57c94e,#2c7a2e);z-index:1;
-  box-shadow:inset 0 -6px 8px rgba(0,0,0,.3)}
+.card-shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;z-index:1}
 .card-body{padding:16px 20px 20px;display:flex;flex-direction:column;flex:1}
 .title-label{font-size:11px;font-weight:700;color:var(--dim)}
 .gname{font-size:32px;margin-top:6px}
@@ -172,12 +167,12 @@ details.notice summary:focus-visible{outline:2px solid var(--lime,#b4ff39);outli
     <div class="hero-inner">
       <div class="hero-top mono">
         <span class="now"><span class="pulse-dot"></span>NOW PLAYABLE</span>
-        <span>01 TITLE</span>
+        <span>02 TITLE</span>
       </div>
       <h1><span class="solid">GAME</span><span class="outline">SELECT</span></h1>
-      <p class="hero-desc">ドアは3枚、当たりは1枚。「PLAY」からそのままブラウザで遊べます。</p>
+      <p class="hero-desc">ホラー三択と縦スクロールジャンプ。「PLAY」からそのままブラウザで遊べます。</p>
       <div class="tags mono">
-        <span class="tag lime">▶ PLAYABLE 01</span>
+        <span class="tag lime">▶ PLAYABLE 02</span>
         <span class="tag ghost">BROWSER PLAY</span>
         <span class="tag ghost">NO INSTALL</span>
       </div>
@@ -225,6 +220,27 @@ details.notice summary:focus-visible{outline:2px solid var(--lime,#b4ff39);outli
       </div>
     </article>
 
+    <!-- 02 カエルジャンプ -->
+    <article class="card" data-status="playable">
+      <div class="art art-sky scanlines">
+        <img class="card-shot" src="assets/kaeru-jump-game.webp" alt="" aria-hidden="true">
+        <span class="num">02</span>
+        <span class="badge-new mono">NEW</span>
+        <span class="badge-play mono"><span class="pulse-dot"></span>PLAYABLE</span>
+        <div class="fade"></div>
+      </div>
+      <div class="card-body">
+        <div class="title-label mono">TITLE 02 — 縦スクロールジャンプ</div>
+        <h3 class="gname">カエルジャンプ</h3>
+        <p class="gdesc">スーツ姿のカエルが豆の木を跳ねて登る縦スクロールゲーム。カラスやドラゴン、神様まで襲ってくる中、9999mカンストを目指そう。卵を3つ集めるとフェニックスが500m運んでくれる！</p>
+        <div class="howto">
+          <div class="hk mono">HOW TO PLAY</div>
+          <p>指で左右に動かすだけ。敵は上から踏んで倒す。スキン3種も集められる。</p>
+        </div>
+        <div class="play-btn"><a href="https://muse.ai/s/kaeruziyanpu-xgxk6x0xtv4txcxm4/S7sKZdk0mRBPCgcbRIhw5i7kWnWlZOs5SXgSBSIVUC0">▶ PLAY 遊ぶ</a></div>
+      </div>
+    </article>
+
   </section>
   <div class="empty" id="empty">準備中のゲームはまだありません。</div>
 
@@ -250,7 +266,7 @@ details.notice summary:focus-visible{outline:2px solid var(--lime,#b4ff39);outli
 </main>
 <script>
 (function(){
-  var unit="HORROR × THREE DOORS — BROWSER PLAY — NO INSTALL — ";
+  var unit="HORROR × THREE DOORS — FROG JUMP × 9999m — BROWSER PLAY — NO INSTALL — ";
   var set=""; for(var i=0;i<4;i++) set+=unit;
   document.getElementById("ticker").innerHTML="<span>"+set+"</span><span>"+set+"</span>";
   var chips=document.querySelectorAll(".chip");
