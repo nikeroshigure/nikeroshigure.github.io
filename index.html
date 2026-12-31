@@ -6,11 +6,11 @@
 <title>GAME SELECT</title>
 <meta property="og:type" content="website">
 <meta property="og:title" content="GAME SELECT">
-<meta property="og:description" content="ブラウザでそのまま遊べるゲーム2本。三択ロースとカエルジャンプ。">
+<meta property="og:description" content="ブラウザでそのまま遊べるゲーム3本。三択ロース、カエルジャンプ、あけおメェ〜。">
 <meta property="og:image" content="https://nikeroshigure.github.io/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://nikeroshigure.github.io/assets/og.jpg">
-<meta name="description" content="ブラウザでそのまま遊べるゲーム2本。三択ロースとカエルジャンプ。">
+<meta name="description" content="ブラウザでそのまま遊べるゲーム3本。三択ロース、カエルジャンプ、あけおメェ〜。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
 <style>
 :root{
@@ -130,6 +130,30 @@ details.notice summary .toggle::before{content:"+"}
 details.notice[open] summary .toggle::before{content:"−"}
 details.notice summary:focus-visible{outline:2px solid var(--lime,#b4ff39);outline-offset:4px}
 
+/* ===== how to play (折りたたみ) ===== */
+details.howto summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:24px}
+details.howto summary::-webkit-details-marker{display:none}
+details.howto summary .hk{font-size:11px}
+details.howto summary .toggle{font-size:16px;color:var(--accent);font-weight:700;line-height:1}
+details.howto summary .toggle::before{content:"+"}
+details.howto[open] summary .toggle::before{content:"−"}
+details.howto summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+details.howto .howto-body{margin-top:8px}
+details.howto .howto-body p{margin-top:8px;font-size:13.5px;line-height:1.85;color:#c6d2e4}
+details.howto .howto-body p:first-child{margin-top:0}
+details.howto .howto-body ul{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.85;color:#c6d2e4}
+details.howto .howto-body li+li{margin-top:4px}
+details.howto .howto-body strong{color:var(--text)}
+
+
+/* ===== ad slot (準備中プレースホルダ) ===== */
+.ad-slot{margin-top:28px;border:1.5px dashed var(--border);background:rgba(255,255,255,.02);
+  min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px}
+.ad-slot .ak{font-size:10px;font-weight:700;color:var(--dim)}
+.ad-slot p{font-size:12px;color:var(--dim);line-height:1.7}
+.notice h4{margin-top:14px;font-size:13px;color:var(--text)}
+.notice a{color:var(--accent)}
+
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 @keyframes floatyC{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-9px)}}
 @keyframes twinkle{0%,100%{opacity:.25}50%{opacity:1}}
@@ -168,12 +192,12 @@ details.notice summary:focus-visible{outline:2px solid var(--lime,#b4ff39);outli
     <div class="hero-inner">
       <div class="hero-top mono">
         <span class="now"><span class="pulse-dot"></span>NOW PLAYABLE</span>
-        <span>02 TITLE</span>
+        <span>03 TITLE</span>
       </div>
       <h1><span class="solid">GAME</span><span class="outline">SELECT</span></h1>
-      <p class="hero-desc">ホラー三択と縦スクロールジャンプ。「PLAY」からそのままブラウザで遊べます。</p>
+      <p class="hero-desc">ホラー三択、縦スクロールジャンプ、リズムタイミング。「PLAY」からそのままブラウザで遊べます。</p>
       <div class="tags mono">
-        <span class="tag lime">▶ PLAYABLE 02</span>
+        <span class="tag lime">▶ PLAYABLE 03</span>
         <span class="tag ghost">BROWSER PLAY</span>
         <span class="tag ghost">NO INSTALL</span>
       </div>
@@ -213,11 +237,20 @@ details.notice summary:focus-visible{outline:2px solid var(--lime,#b4ff39);outli
         <div class="title-label mono">TITLE 01 — ホラー三択</div>
         <h3 class="gname">三択ロース</h3>
         <p class="gdesc">ホラー舞台で3つのドアから1つを選ぶ三択ゲーム。サンタ帽をかぶった肩ロース君が、狼の待つドアを避けて進みます。赤・金のドアは確定成功で一気に進める！</p>
-        <div class="howto">
-          <div class="hk mono">HOW TO PLAY</div>
-          <p>ドアを1枚タップして選ぶだけ。3回クリアごとにスキンガチャ。クリア数で称号も上がっていく。</p>
-        </div>
-        <div class="play-btn"><a href="https://muse.ai/s/santakurosu-x0s6x0mxhwihixh/NWOExakkrt0Of8Ag6WNy8yRZ3ZiklUm2q7V6fHqGVTM">▶ PLAY 遊ぶ</a></div>
+        <details class="howto">
+          <summary><span class="hk mono">HOW TO PLAY — 遊び方</span><span class="toggle" aria-hidden="true"></span></summary>
+          <div class="howto-body">
+            <p>ホラーの舞台に立つ、サンタ帽をかぶった肩ロース君。目の前には汚れた白いドアが3枚。そのうち<strong>当たりはたった1枚だけ</strong>で、外れのドアの向こうでは狼が待ち構えています。運と度胸の三択ホラーゲームです。</p>
+            <ul>
+              <li><strong>遊び方：</strong>「PLAY」からゲームを開き、3枚のドアの中から1枚をタップして選ぶだけ。操作はこれだけです。</li>
+              <li><strong>当たり・外れ：</strong>当たりのドアならクリア数が増えて次のドアへ。外れを選ぶと狼が飛び出してきて、そこで終了です。</li>
+              <li><strong>赤いドア・金のドア：</strong>ときどき現れる特別なドアは確定成功で、クリア数が一気に多く増えます。見かけたら迷わず選びましょう。</li>
+              <li><strong>称号とスキン：</strong>クリア数が増えるほど称号が上がっていきます。プレイを重ねると肩ロース君のスキンも集められるので、着せ替えながら記録更新を目指せます。</li>
+              <li><strong>結果シェア：</strong>終わったら、クリア数と称号入りの結果画像をそのままシェアできます。何回生き残れたか、友達と比べてみてください。</li>
+            </ul>
+          </div>
+        </details>
+        <div class="play-btn"><a data-game="santakurosu" data-game-name="三択ロース" href="https://muse.ai/s/santakurosu-x0s6x0mxhwihixh/NWOExakkrt0Of8Ag6WNy8yRZ3ZiklUm2q7V6fHqGVTM">▶ PLAY 遊ぶ</a></div>
       </div>
     </article>
 
@@ -234,16 +267,65 @@ details.notice summary:focus-visible{outline:2px solid var(--lime,#b4ff39);outli
         <div class="title-label mono">TITLE 02 — 縦スクロールジャンプ</div>
         <h3 class="gname">カエルジャンプ</h3>
         <p class="gdesc">スーツ姿のカエルが豆の木を跳ねて登る縦スクロールゲーム。カラスやドラゴン、神様まで襲ってくる中、9999mカンストを目指そう。卵を3つ集めるとフェニックスが500m運んでくれる！</p>
-        <div class="howto">
-          <div class="hk mono">HOW TO PLAY</div>
-          <p>指で左右に動かすだけ。敵は上から踏んで倒す。スキン3種も集められる。</p>
-        </div>
-        <div class="play-btn"><a href="https://muse.ai/s/kaeruziyanpu-xgxk6x0xtv4txcxm4/S7sKZdk0mRBPCgcbRIhw5i7kWnWlZOs5SXgSBSIVUC0">▶ PLAY 遊ぶ</a></div>
+        <details class="howto">
+          <summary><span class="hk mono">HOW TO PLAY — 遊び方</span><span class="toggle" aria-hidden="true"></span></summary>
+          <div class="howto-body">
+            <p>スーツ姿の社畜ガエルが、豆の木の葉っぱを跳んで登っていく縦スクロールジャンプゲーム。どこまで高く登れるか、高度（m）を競います。登るほど世界が変わり、襲ってくる敵も増えていきます。</p>
+            <ul>
+              <li><strong>遊び方：</strong>「PLAY」からゲームを開き、指で左右に動かして葉っぱを渡っていくだけ。カエルは自動で跳ね続けます。</li>
+              <li><strong>ライフ：</strong>ハートは3つ。敵に当たるとハートが減り、なくなるとゲームオーバーです。敵は上から踏むと倒せます。</li>
+              <li><strong>敵たち：</strong>カラス、ドラゴン、宇宙人、そして神様まで、高度が上がるほど手強い相手が襲ってきます。動きを見て、踏むか避けるか判断しましょう。</li>
+              <li><strong>伝説の卵とフェニックス：</strong>伝説の卵を3つ集めると、炎のフェニックスが現れて一気に上空まで運んでくれます。記録を伸ばす大きなチャンスです。</li>
+              <li><strong>変わる世界とカンスト：</strong>高度が上がると背景が夕やけから夜、宇宙、火星へと変わっていきます。目指すはカンストの9999mです。</li>
+              <li><strong>スキン：</strong>条件を満たすとスキンが手に入り、見た目だけでなく能力も変わります。自分に合った姿で登りましょう。</li>
+              <li><strong>結果シェア：</strong>終わったら、到達高度入りの結果画像をそのままシェアできます。</li>
+            </ul>
+          </div>
+        </details>
+        <div class="play-btn"><a data-game="kaeru-jump" data-game-name="カエルジャンプ" href="https://muse.ai/s/kaeruziyanpu-xgxk6x0xtv4txcxm4/S7sKZdk0mRBPCgcbRIhw5i7kWnWlZOs5SXgSBSIVUC0">▶ PLAY 遊ぶ</a></div>
+      </div>
+    </article>
+
+    <!-- 03 あけおメェ〜 -->
+    <article class="card" data-status="playable">
+      <div class="art scanlines" style="background:linear-gradient(180deg,#8fd8f2,#cdeffd 55%,#9fe08a)">
+        <img class="card-shot" src="assets/akeomee-game.webp" alt="" aria-hidden="true" style="object-position:center 38%">
+        <span class="num">03</span>
+        <span class="badge-new mono">NEW</span>
+        <span class="badge-play mono"><span class="pulse-dot"></span>PLAYABLE</span>
+        <div class="fade"></div>
+      </div>
+      <div class="card-body">
+        <div class="title-label mono">TITLE 03 — リズムタイミング</div>
+        <h3 class="gname">あけおメェ〜</h3>
+        <p class="gdesc">奥から走ってくる羊が柵を飛び越える「メェ！」の瞬間にタップするリズムタイミングゲーム。「たん、たん、たん、たーん！あ・け・お」のリズムに乗って、連続何匹跳ばせられるか競おう。成功すると笑顔の羊が画面いっぱいに飛び出してくる！</p>
+        <details class="howto">
+          <summary><span class="hk mono">HOW TO PLAY — 遊び方</span><span class="toggle" aria-hidden="true"></span></summary>
+          <div class="howto-body">
+            <p>奥から可愛い羊が走ってきて、柵を飛び越えようとします。BGMは「たん、たん、たん、たーん！あ・け・お」とリズムを刻み、その先の「メェ！」の瞬間にタップできれば成功。笑顔の羊が画面いっぱいに飛び出してきます。外すと柵にぶつかって倒れ、天使の輪っかをつけた幽霊羊になって空へ昇っていきます。</p>
+            <ul>
+              <li><strong>遊び方：</strong>「PLAY」からゲームを開き、羊が柵を飛び越える「メェ！」の瞬間にタップするだけ。連続で成功した匹数を競います。成功するほどテンポが上がっていきます。</li>
+              <li><strong>特別な羊：</strong>ピンクの羊は成功で+2匹分、金の羊は+3匹分増えます。寝てる奴とゆっくり奴は「メェ」が遅れてくるので、リズムをよく聞いて待ちましょう。</li>
+              <li><strong>邪魔者：</strong>グレーとサングラスの悪そうな羊は、15回タップ連打で追い払わないと失敗になります。匹数にはカウントされない、ただの邪魔者です。</li>
+              <li><strong>フィーバータイム：</strong>PERFECTを5回連続で決めると、虹色の羊がヘドバンするフィーバータイムに突入。200BPMのロックに合わせて6秒間連打でき、連打数の1/5（端数切り捨て）が匹数に加算されます。</li>
+              <li><strong>変わる世界：</strong>匹数が増えると世界が変わっていきます。雨が降り、虹が出て、夜になり、流れ星、隕石、火山噴火、そして天国へ。後半ほど視界を邪魔されながらリズムで乗り切る勝負になります。</li>
+              <li><strong>結果シェア：</strong>終わったら、匹数に応じた運気の言葉つきで結果が出ます。結果画像をそのままシェアできます。</li>
+            </ul>
+          </div>
+        </details>
+        <div class="play-btn"><a data-game="akeomee" data-game-name="あけおメェ〜" href="akeomee/">▶ PLAY 遊ぶ</a></div>
       </div>
     </article>
 
   </section>
   <div class="empty" id="empty">準備中のゲームはまだありません。</div>
+
+
+  <!-- 広告枠（準備中）: AdSense承認後にこの位置へ広告コードを入れる。現在は広告コードなし -->
+  <aside class="ad-slot" aria-label="広告枠（準備中）">
+    <span class="ak mono">AD SPACE — 広告枠（準備中）</span>
+    <p>将来ここに広告が入る想定の場所です。<br>現在は広告を表示していません。</p>
+  </aside>
 
   <footer>
     <div class="f-label mono">GAME SELECT — BROWSER PLAY</div>
@@ -252,22 +334,33 @@ details.notice summary:focus-visible{outline:2px solid var(--lime,#b4ff39);outli
       <div class="nk mono">NOTICE — 注意書き</div>
       <p>ここに掲載されているゲーム・画像・音声・文章など、すべてのコンテンツの権利は制作者に帰属します。無断転載・複製・改変・再配布・商用利用は禁止です。また、AI学習への利用、およびAIへの画像・素材の読み込み（アップロード・入力）も禁止します。</p>
     </div>
-    <details class="notice">
+    <details class="notice" id="privacy">
       <summary><span class="nk mono">PRIVACY POLICY — プライバシーポリシー</span><span class="toggle" aria-hidden="true"></span></summary>
+      <h4>1. このサイトについて</h4>
       <ul>
         <li>このサイトのゲームはブラウザで遊べます。アカウント登録は不要です。</li>
         <li>ゲームの進行（スキン・記録など）はプレイヤーごとに保存され、他のプレイヤーと共有されません。</li>
-        <li>名前・メールアドレスなどの個人情報は収集しません。</li>
-        <li>サイトの改善のため、アクセス状況などの匿名の統計が取得される場合があります。</li>
-        <li>運営者への連絡は、配信・SNSなどからお願いします。</li>
+        <li>名前・メールアドレスなどの個人情報は、このサイトでは収集しません。</li>
       </ul>
-      <p class="updated">改定日：2026年12月29日</p>
+      <h4>2. アクセス解析について</h4>
+      <p>サイトの改善のため、アクセス解析ツールを利用する場合があります。利用する場合は、閲覧されたページ、ゲームが選ばれた（PLAYボタンが押された）回数、利用環境（ブラウザ・端末の種類など）といった、個人を特定しない統計情報が取得されます。【導入時に差し替え：利用する解析ツール名と、そのプライバシーポリシーへのリンクをここに記載】</p>
+      <h4>3. Cookie等の利用について</h4>
+      <p>アクセス解析や、将来導入する広告配信では、Cookie等の技術が使われる場合があります。Cookieはブラウザの設定で無効にできますが、その場合サイトの一部機能が正しく動作しないことがあります。</p>
+      <h4>4. 広告配信について（将来導入する場合）</h4>
+      <p>このサイトでは将来、第三者配信事業者（Google等）による広告配信を行う場合があります。その場合、第三者配信事業者は、ユーザーの興味に応じた広告を表示するためにCookie等を使用することがあります。Cookieを無効にする方法や、パーソナライズ広告の設定については、各事業者の案内をご確認ください。【導入時に差し替え：Googleの広告設定ページ等へのリンクをここに記載】</p>
+      <h4>5. 免責事項</h4>
+      <p>掲載内容の正確さには努めますが、内容の完全性・正確性を保証するものではありません。このサイトの利用により生じた損害について、運営者は責任を負いかねます。リンク先の外部サイトの内容・サービスについても同様です。</p>
+      <h4>6. 運営者・お問い合わせ</h4>
+      <p>運営者への連絡は、配信・SNSなどからお願いします。【要本人確認：運営者名・連絡先をどこまで載せるか決まったらここに記載】</p>
+      <h4>7. 改定について</h4>
+      <p>このポリシーは、法令の変更やサービスの変更に応じて改定する場合があります。改定した場合はこのページでお知らせします。</p>
+      <p class="updated">改定日：【公開時に日付を入れる】</p>
     </details>
   </footer>
 </main>
 <script>
 (function(){
-  var unit="HORROR × THREE DOORS — FROG JUMP × 9999m — BROWSER PLAY — NO INSTALL — ";
+  var unit="HORROR × THREE DOORS — FROG JUMP × 9999m — AKEO MEE × RHYTHM — BROWSER PLAY — NO INSTALL — ";
   var set=""; for(var i=0;i<4;i++) set+=unit;
   document.getElementById("ticker").innerHTML="<span>"+set+"</span><span>"+set+"</span>";
   var chips=document.querySelectorAll(".chip");
@@ -284,6 +377,33 @@ details.notice summary:focus-visible{outline:2px solid var(--lime,#b4ff39);outli
         if(ok) shown++;
       });
       empty.style.display=shown?"none":"block";
+    });
+  });
+})();
+</script>
+
+<script>
+/* ===== アクセス解析（準備中） =====
+   推奨: Google Analytics 4。登録後に測定ID（G-XXXXXXXXXX）を下に入れるだけで
+   ページビュー（閲覧数）とゲーム別PLAYクリックが記録される。
+   IDが空／プレースホルダの間は外部へ一切通信せず、エラーも出ない。 */
+(function(){
+  var GA4_MEASUREMENT_ID = ""; /* ← ここに測定IDを入れる（例: "G-ABC123XYZ"） */
+  if(!GA4_MEASUREMENT_ID || GA4_MEASUREMENT_ID.indexOf("XXXX") !== -1) return;
+  var sc = document.createElement("script");
+  sc.async = true;
+  sc.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA4_MEASUREMENT_ID);
+  document.head.appendChild(sc);
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  gtag("js", new Date());
+  gtag("config", GA4_MEASUREMENT_ID); /* ページビュー自動記録 */
+  document.querySelectorAll(".play-btn a[data-game]").forEach(function(a){
+    a.addEventListener("click", function(){
+      gtag("event", "play_click", {
+        game_id: a.getAttribute("data-game"),
+        game_name: a.getAttribute("data-game-name")
+      });
     });
   });
 })();
